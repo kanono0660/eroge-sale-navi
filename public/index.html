@@ -804,6 +804,21 @@ ORDER BY ur.game;`;
       return (u && /^https?:\/\//i.test(String(u))) ? String(u) : '';
     }
 
+    function getStorePurchaseUrl(game, targetSale) {
+      if (targetSale && safeHttpUrl(targetSale.sale_url)) return { label: '購入', url: safeHttpUrl(targetSale.sale_url) };
+      const st = String(targetSale?.store || '').toLowerCase();
+      if (st.includes('dlsite') && game.dlsite_id) {
+        return { label: 'DLsite', url: `https://www.dlsite.com/${game.dlsite_domain || 'pro'}/work/=/product_id/${encodeURIComponent(game.dlsite_id)}.html` };
+      }
+      if ((st.includes('fanza') || st.includes('dmm')) && game.dmm) {
+        return { label: 'FANZA', url: `https://dlsoft.dmm.co.jp/detail/${encodeURIComponent(game.dmm)}/` };
+      }
+      if (game.dmm) return { label: 'FANZA', url: `https://dlsoft.dmm.co.jp/detail/${encodeURIComponent(game.dmm)}/` };
+      if (game.dlsite_id) return { label: 'DLsite', url: `https://www.dlsite.com/${game.dlsite_domain || 'pro'}/work/=/product_id/${encodeURIComponent(game.dlsite_id)}.html` };
+      if (game.steam) return { label: 'Steam', url: `https://store.steampowered.com/app/${encodeURIComponent(game.steam)}/` };
+      return null;
+    }
+
     function getGamePageUrl(gameId) {
       return `https://erogamescape.org/~ap2/ero/toukei_kaiseki/game.php?game=${encodeURIComponent(gameId)}`;
     }
@@ -1304,7 +1319,7 @@ ORDER BY ur.game;`;
                             <a href="${getGamePageUrl(a.game.game_id)}" target="_blank" rel="noopener noreferrer" data-ext-link="1" title="批評空間の作品ページを開く" class="shrink-0 inline-flex items-center justify-center rounded-md p-0.5 text-slate-400 hover:bg-indigo-500/20 hover:text-indigo-300 transition">
                               <i data-lucide="external-link" class="h-3.5 w-3.5"></i>
                             </a>
-                            ${safeHttpUrl(a.targetSale.sale_url) ? `<a href="${escapeHtml(safeHttpUrl(a.targetSale.sale_url))}" target="_blank" rel="noopener noreferrer" data-ext-link="1" title="ストア購入ページを開く" class="shrink-0 inline-flex items-center gap-0.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/25 transition">購入↗</a>` : ''}
+                            ${(() => { const p = getStorePurchaseUrl(a.game, a.targetSale); return p ? `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" data-ext-link="1" title="${escapeHtml(p.label)}の購入ページを開く" class="shrink-0 inline-flex items-center gap-0.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/25 transition">${escapeHtml(p.label)}↗</a>` : ""; })()}
                           </div>
                           <div class="text-xs text-slate-400">${escapeHtml(a.game.brandname)} ・ ${escapeHtml(a.game.sellday || '—')}</div>
                         </td>
@@ -1639,10 +1654,7 @@ ORDER BY ur.game;`;
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
-            ${a.targetSale && safeHttpUrl(a.targetSale.sale_url) ? `<a href="${escapeHtml(safeHttpUrl(a.targetSale.sale_url))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/20 px-3.5 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30 transition">
-              <i data-lucide="shopping-cart" class="h-4 w-4"></i>
-              <span>購入ページを開く</span>
-            </a>` : ''}
+            ${(() => { const p = getStorePurchaseUrl(game, a.targetSale); return p ? `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/20 px-3.5 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30 transition"><i data-lucide="shopping-cart" class="h-4 w-4"></i><span>${escapeHtml(p.label)}で購入</span></a>` : ""; })()}
             <a href="${getGamePageUrl(game.game_id)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-600 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-700 transition">
               <i data-lucide="external-link" class="h-4 w-4"></i>
               <span>批評空間で見る</span>
@@ -1851,6 +1863,10 @@ ORDER BY ur.game;`;
             count2: r.count2 !== undefined && r.count2 !== '' ? Number(r.count2) : 0,
             sellday: (r.sellday || '').trim(),
             list_price: (r.list_price !== null && r.list_price !== undefined && r.list_price !== '' && Number(r.list_price) > 0) ? Number(r.list_price) : null,
+            dmm: r.dmm || '',
+            dlsite_id: r.dlsite_id || '',
+            dlsite_domain: r.dlsite_domain || 'pro',
+            steam: r.steam || '',
             sales: []
           });
         }
