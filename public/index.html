@@ -213,8 +213,8 @@
             <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#6f798a]"></i>
             <input id="sales-search-input" type="text" placeholder="作品名・ブランド名・セール名で検索..." class="db-input w-full pl-8 pr-3 py-1.5 text-[13px] placeholder-[#646e80]" />
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <select id="sales-sort-select" aria-label="並び替え" class="db-input px-2.5 py-1.5 text-[12px]">
+          <div class="flex items-center gap-1.5 w-full sm:w-auto">
+            <select id="sales-sort-select" aria-label="並び替え" class="db-input flex-1 sm:flex-none min-w-0 px-2 py-1.5 text-[12px]">
               <option value="priority">並び順: お買い得優先</option>
               <option value="count_desc">並び順: データ数が多い順</option>
               <option value="median_desc">並び順: 中央値が高い順</option>
@@ -239,7 +239,7 @@
         <!-- Collapsible Filter Panel -->
         <div id="collapsible-filter-panel" class="border-t border-[#2c3340] bg-[#1a1d25] p-3 space-y-2.5">
           <!-- Status Chips -->
-          <div class="flex flex-nowrap sm:flex-wrap overflow-x-auto sm:overflow-visible scrollbar-thin items-center gap-1.5 pb-0.5 sm:pb-0">
+          <div class="flex flex-wrap items-center gap-1.5">
             <button type="button" data-filter="newLowestOnly" class="filter-chip chip-btn">最安値更新</button>
             <button type="button" data-filter="lowestOnly" class="filter-chip chip-btn">最安値（タイ含む）</button>
             <button type="button" data-filter="staleOnly" class="filter-chip chip-btn"><span id="stale-chip-label">1年以上ぶり</span></button>
