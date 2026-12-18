@@ -284,7 +284,7 @@
             </div>
             <div class="flex items-center gap-1.5">
               <button type="button" id="reset-filters-btn" class="db-btn px-2.5 py-1 text-[11px] font-medium">条件リセット</button>
-              <button type="button" id="export-csv-btn" class="db-btn px-2.5 py-1 text-[11px] font-medium text-[#4ade80] border-[#27593d] bg-[#14291e] hover:bg-[#1a3627]">CSV出力</button>
+              <button type="button" id="export-csv-btn" class="db-btn px-2.5 py-1 text-[11px] font-medium text-[#4ade80] border-[#27593d] bg-[#14291e] hover:bg-[#1a3627] hidden">CSV出力</button>
             </div>
           </div>
 
@@ -319,7 +319,7 @@
         </div>
         <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
           <span class="text-[11px] text-[#6f798a] mr-1">人気作品:</span>
-          <div id="history-quick-picks" class="flex flex-wrap gap-1"></div>
+          <div id="history-quick-picks" class="flex flex-nowrap sm:flex-wrap gap-1 overflow-x-auto scrollbar-thin pb-1 -mx-1 px-1"></div>
         </div>
       </div>
 
@@ -1374,8 +1374,15 @@ ORDER BY cl.start_timestamp DESC;</pre>
         return '<p class="text-[12px] text-[#8d97a8] py-4 text-center">セール履歴がありません。</p>';
       }
       const rows = [...analytics.enrichedHistory].reverse();
+      const badgeOf = s => s.rowIsNewLow
+        ? '<span class="tag tag-newlow">最安値更新</span>'
+        : s.rowIsFirst
+          ? '<span class="tag tag-first">初セール</span>'
+          : s.rowIsLowTie
+            ? '<span class="tag tag-low">最安値タイ</span>'
+            : '';
       return `
-        <div class="overflow-x-auto scrollbar-thin">
+        <div class="hidden md:block overflow-x-auto scrollbar-thin">
           <table class="db-table w-full text-left border-collapse text-[12px]">
             <thead>
               <tr>
@@ -1400,13 +1407,33 @@ ORDER BY cl.start_timestamp DESC;</pre>
                   <td class="text-right font-bold num whitespace-nowrap ${s.rowIsGlobalMin ? 'text-[#4ade80]' : 'text-white'}">${formatPrice(s.sale_price)}</td>
                   <td class="text-right num whitespace-nowrap text-[#4ade80]">${s.rowDiscount > 0 ? `-${s.rowDiscount}%` : '—'}</td>
                   <td class="whitespace-nowrap num ${s.intervalDays !== null && s.intervalDays >= 365 ? 'text-[#60a5fa] font-semibold' : 'text-[#8d97a8]'}">${s.intervalDays === null ? '初回' : formatDuration(s.intervalDays)}</td>
-                  <td class="whitespace-nowrap">
-                    ${s.rowIsNewLow ? '<span class="tag tag-newlow">最安値更新</span>' : s.rowIsFirst ? '<span class="tag tag-first">初セール</span>' : s.rowIsLowTie ? '<span class="tag tag-low">最安値タイ</span>' : '—'}
-                  </td>
+                  <td class="whitespace-nowrap">${badgeOf(s) || '—'}</td>
                 </tr>
               `).join('')}
             </tbody>
           </table>
+        </div>
+        <div class="md:hidden divide-y divide-[#242934]">
+          ${rows.map(s => `
+            <div class="px-3 py-2.5 space-y-1 ${s.is_active ? 'bg-[#192840]' : ''}">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="font-mono text-[11px] text-[#a0aab9] shrink-0">${escapeHtml(s.start_date)}</span>
+                  <span class="text-[10.5px] text-[#8d97a8] truncate">${escapeHtml(s.store)}</span>
+                  ${s.is_active ? '<span class="tag tag-stale shrink-0">開催中</span>' : ''}
+                </div>
+                <div class="flex items-baseline gap-1.5 shrink-0 num">
+                  ${s.rowDiscount > 0 ? `<span class="text-[10.5px] text-[#4ade80]">-${s.rowDiscount}%</span>` : ''}
+                  <span class="text-[14px] font-bold ${s.rowIsGlobalMin ? 'text-[#4ade80]' : 'text-white'}">${formatPrice(s.sale_price)}</span>
+                </div>
+              </div>
+              <div class="text-[12px] text-[#e6eaf0] leading-snug">${escapeHtml(s.campaign_name)}</div>
+              <div class="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
+                <span class="num ${s.intervalDays !== null && s.intervalDays >= 365 ? 'text-[#60a5fa] font-semibold' : 'text-[#8d97a8]'}">間隔: ${s.intervalDays === null ? '初回' : formatDuration(s.intervalDays)}</span>
+                <div class="flex flex-wrap gap-1 justify-end">${badgeOf(s)}</div>
+              </div>
+            </div>
+          `).join('')}
         </div>
       `;
     }
@@ -1451,32 +1478,32 @@ ORDER BY cl.start_timestamp DESC;</pre>
                 ${getBadgesHtml(a, 365)}
               </div>
             </div>
-            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-              ${storeLink ? `<a href="${escapeHtml(storeLink.url)}" target="_blank" rel="noopener noreferrer" class="rounded-[3px] border border-[#1f543a] bg-[#132e22] px-3 py-1.5 text-[12px] font-semibold text-[#4ade80] hover:bg-[#1a3e2e]">${escapeHtml(storeLink.label)}で購入 ↗</a>` : ''}
-              <a href="${getGamePageUrl(game.game_id)}" target="_blank" rel="noopener noreferrer" class="db-btn px-3 py-1.5 text-[12px] font-semibold">批評空間で見る ↗</a>
+            <div class="flex flex-wrap items-center gap-1.5 w-full md:w-auto shrink-0">
+              ${storeLink ? `<a href="${escapeHtml(storeLink.url)}" target="_blank" rel="noopener noreferrer" class="rounded-[3px] border border-[#1f543a] bg-[#132e22] flex-1 md:flex-none text-center px-3 py-2 md:py-1.5 text-[12px] font-semibold text-[#4ade80] hover:bg-[#1a3e2e]">${escapeHtml(storeLink.label)}で購入 ↗</a>` : ''}
+              <a href="${getGamePageUrl(game.game_id)}" target="_blank" rel="noopener noreferrer" class="db-btn flex-1 md:flex-none text-center px-3 py-2 md:py-1.5 text-[12px] font-semibold">批評空間で見る ↗</a>
               <button type="button" id="history-wish-btn" class="db-btn px-3 py-1.5 text-[12px] font-semibold ${wished ? 'border-[#d97706] bg-[#33260b] text-[#fde68a]' : ''}">${wished ? 'ウォッチ中' : 'ウォッチに追加'}</button>
             </div>
           </div>
 
-          <div class="grid grid-cols-2 lg:grid-cols-5 divide-y lg:divide-y-0 lg:divide-x divide-[#2c3340] border-b border-[#2c3340]">
-            <div class="p-3">
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-px bg-[#2c3340] border-b border-[#2c3340]">
+            <div class="p-2.5 sm:p-3 bg-[#161920]">
               <div class="text-[11px] text-[#8d97a8]">中央値 / データ数</div>
               <div class="text-[18px] font-bold text-[#60a5fa] num mt-0.5">${game.median ?? '—'} <span class="text-[12px] font-normal text-[#9aa4b5]">(${Number(game.count2 || 0).toLocaleString('ja-JP')}件)</span></div>
             </div>
-            <div class="p-3">
+            <div class="p-2.5 sm:p-3 bg-[#161920]">
               <div class="text-[11px] text-[#8d97a8]">現在価格</div>
               <div class="text-[18px] font-bold text-white num mt-0.5">${a.targetSale ? formatPrice(a.targetSale.sale_price) : '—'}</div>
             </div>
-            <div class="p-3">
+            <div class="p-2.5 sm:p-3 bg-[#161920]">
               <div class="text-[11px] text-[#8d97a8]">過去最安値</div>
               <div class="text-[18px] font-bold text-[#4ade80] num mt-0.5">${a.allTimeMinSale ? formatPrice(a.allTimeMinSale.sale_price) : '—'}</div>
               <div class="text-[10.5px] text-[#6f798a] num">${a.allTimeMinSale ? escapeHtml(a.allTimeMinSale.start_date) : ''}</div>
             </div>
-            <div class="p-3">
+            <div class="p-2.5 sm:p-3 bg-[#161920]">
               <div class="text-[11px] text-[#8d97a8]">${a.targetSale ? '前回からの間隔' : '最新セールからの経過'}</div>
               <div class="text-[15px] font-bold text-[#60a5fa] num mt-1">${a.isFirstSale ? '初回' : formatDuration(a.daysSinceLastSale)}</div>
             </div>
-            <div class="p-3">
+            <div class="col-span-2 sm:col-span-1 p-2.5 sm:p-3 bg-[#161920]">
               <div class="text-[11px] text-[#8d97a8]">累計セール回数</div>
               <div class="text-[18px] font-bold text-[#e6eaf0] num mt-0.5">${a.sorted.length}回</div>
             </div>
@@ -1485,7 +1512,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
           <div class="p-3 space-y-2 border-b border-[#2c3340]">
             <h3 class="text-[12px] font-bold text-[#a0aab9]">価格推移チャート</h3>
             <div class="border border-[#2c3340] bg-[#13161c] p-2 rounded-[3px]">
-              <div class="relative h-72"><canvas id="history-price-chart"></canvas></div>
+              <div class="relative h-52 sm:h-72"><canvas id="history-price-chart"></canvas></div>
             </div>
           </div>
 
@@ -1540,7 +1567,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
         <div class="border border-[#2c3340] rounded-[3px] overflow-hidden">${renderHistoryTableHtml(a)}</div>
 
         <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-[#2c3340]">
-          ${storeLink ? `<a href="${escapeHtml(storeLink.url)}" target="_blank" rel="noopener noreferrer" class="rounded-[3px] border border-[#1f543a] bg-[#132e22] px-3 py-1.5 text-[12px] font-semibold text-[#4ade80] hover:bg-[#1a3e2e]">${escapeHtml(storeLink.label)}で購入 ↗</a>` : ''}
+          ${storeLink ? `<a href="${escapeHtml(storeLink.url)}" target="_blank" rel="noopener noreferrer" class="rounded-[3px] border border-[#1f543a] bg-[#132e22] flex-1 md:flex-none text-center px-3 py-2 md:py-1.5 text-[12px] font-semibold text-[#4ade80] hover:bg-[#1a3e2e]">${escapeHtml(storeLink.label)}で購入 ↗</a>` : ''}
           <a href="${getGamePageUrl(game.game_id)}" target="_blank" rel="noopener noreferrer" class="db-btn px-3 py-1.5 text-[12px] font-semibold">批評空間で開く ↗</a>
           <button type="button" id="modal-goto-history-btn" class="rounded-[3px] bg-[#2563eb] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1d4ed8]">履歴ページで開く</button>
         </div>
