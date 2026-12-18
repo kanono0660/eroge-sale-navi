@@ -158,7 +158,7 @@
         <nav class="flex items-center gap-0.5 overflow-x-auto scrollbar-thin" aria-label="メインナビゲーション">
           <button type="button" data-tab="sales" class="nav-tab active">開催中セール</button>
           <button type="button" data-tab="history" class="nav-tab">作品履歴検索</button>
-          <button type="button" data-tab="import" class="nav-tab">データ管理</button>
+          <button type="button" data-tab="import" class="nav-tab hidden">データ管理</button>
         </nav>
       </div>
       <div class="hidden md:flex items-center gap-2 shrink-0">
@@ -175,7 +175,7 @@
         <i data-lucide="info" class="h-3.5 w-3.5 shrink-0 text-[#f59e0b]"></i>
         <span>現在は動作確認用の<strong>サンプルデータ</strong>（基準日: 2026-12-17）を表示中です。実データは「データ管理」タブからCSV/JSONで取り込めます。</span>
       </div>
-      <button type="button" id="banner-goto-import" class="shrink-0 text-[12px] font-semibold text-[#fbbf24] hover:underline self-start sm:self-auto">
+      <button type="button" id="banner-goto-import" class="hidden shrink-0 text-[12px] font-semibold text-[#fbbf24] hover:underline self-start sm:self-auto">
         データ管理へ →
       </button>
     </div>
@@ -248,7 +248,7 @@
             <button type="button" data-filter="staleOnly" class="filter-chip chip-btn"><span id="stale-chip-label">1年以上ぶり</span></button>
             <button type="button" data-filter="firstSaleOnly" class="filter-chip chip-btn">初セール</button>
             <button type="button" data-filter="wishlistOnly" class="filter-chip chip-btn">ウォッチ中</button>
-            <button type="button" data-filter="excludePlayed" class="filter-chip chip-btn"><span id="exclude-played-label">プレイ済みを除く</span></button>
+            <button type="button" data-filter="excludePlayed" class="filter-chip chip-btn hidden"><span id="exclude-played-label">プレイ済みを除く</span></button>
             <button type="button" id="toggle-bundle-btn" class="chip-btn"><span id="toggle-bundle-label">まとめ買い: 含む（1本換算）</span></button>
           </div>
 
@@ -293,7 +293,7 @@
           </div>
 
           <!-- Account UID Strip (preserved intact) -->
-          <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-[#262c38]">
+          <div class="hidden flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-[#262c38]">
             <span class="text-[11px] font-semibold text-[#9aa4b5] shrink-0">批評空間アカウント (uid):</span>
             <div class="flex flex-1 flex-wrap items-center gap-1.5">
               <input id="uid-input" type="text" placeholder="例: your_uid（デモ時は demo と入力）" class="db-input flex-1 min-w-[170px] max-w-[260px] px-2.5 py-1 text-[12px] placeholder-[#646e80]" />
