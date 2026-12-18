@@ -282,6 +282,25 @@
                   <option value="730">2年(730日)+</option>
                 </select>
               </label>
+              <label class="inline-flex items-center gap-1.5 text-[11px] text-[#9aa4b5]">
+                <span>価格帯</span>
+                <select id="price-filter-select" aria-label="価格帯フィルタ" class="db-input px-2 py-1 text-[12px]">
+                  <option value="0">すべて</option>
+                  <option value="500">¥500以下</option>
+                  <option value="1000">¥1,000以下</option>
+                  <option value="1500">¥1,500以下</option>
+                  <option value="2000">¥2,000以下</option>
+                  <option value="3000">¥3,000以下</option>
+                </select>
+              </label>
+              <label class="inline-flex items-center gap-1.5 text-[11px] text-[#9aa4b5]">
+                <span>ストア</span>
+                <select id="store-filter-select" aria-label="ストアフィルタ" class="db-input px-2 py-1 text-[12px]">
+                  <option value="all">すべて</option>
+                  <option value="fanza">FANZA</option>
+                  <option value="dlsite">DLsite</option>
+                </select>
+              </label>
             </div>
             <div class="flex items-center gap-1.5">
               <button type="button" id="reset-filters-btn" class="db-btn px-2.5 py-1 text-[11px] font-medium">条件リセット</button>
@@ -650,6 +669,8 @@ ORDER BY cl.start_timestamp DESC;</pre>
         firstSaleOnly: false,
         minMedian: 0,
         minCount2: 0,
+        maxPrice: 0,
+        storeFilter: 'all',
         wishlistOnly: false,
         excludePlayed: false,
         includeBundles: true,
@@ -921,6 +942,13 @@ ORDER BY cl.start_timestamp DESC;</pre>
           if (f.staleOnly && (a.daysSinceLastSale === null || a.daysSinceLastSale < f.staleDaysThreshold)) return false;
           if (f.minMedian > 0 && (a.game.median || 0) < f.minMedian) return false;
           if (f.minCount2 > 0 && (a.game.count2 || 0) < f.minCount2) return false;
+          if (f.maxPrice > 0 && a.targetSale.sale_price > f.maxPrice) return false;
+          if (f.storeFilter === 'fanza') {
+            const st = String(a.targetSale.store || '').toLowerCase();
+            if (!st.includes('fanza') && !st.includes('dmm')) return false;
+          } else if (f.storeFilter === 'dlsite') {
+            if (!String(a.targetSale.store || '').toLowerCase().includes('dlsite')) return false;
+          }
           if (f.wishlistOnly && !state.wishlist.has(a.game.game_id)) return false;
           if (f.excludePlayed && isPlayedGame(a.game.game_id)) return false;
           if (q) {
@@ -1132,7 +1160,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
       const activeCount = [
         state.filters.newLowestOnly, state.filters.lowestOnly, state.filters.staleOnly,
         state.filters.firstSaleOnly, state.filters.wishlistOnly, state.filters.excludePlayed,
-        !state.filters.includeBundles, state.filters.minMedian > 0, state.filters.minCount2 > 0
+        !state.filters.includeBundles, state.filters.minMedian > 0, state.filters.minCount2 > 0, state.filters.maxPrice > 0, state.filters.storeFilter !== 'all'
       ].filter(Boolean).length;
       const badge = document.getElementById('active-filter-count');
       if (badge) {
@@ -1212,7 +1240,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
                         </td>
                         <td class="min-w-[210px] max-w-[340px]">
                           <div class="font-semibold text-[#e6eaf0] hover:text-[#60a5fa] leading-snug">${escapeHtml(a.game.gamename)}</div>
-                          <div class="text-[11px] text-[#8d97a8] truncate">${escapeHtml(a.game.brandname)} · ${escapeHtml(a.targetSale.store)} · ${escapeHtml(a.targetSale.campaign_name)}</div>
+                          <div class="text-[11px] text-[#8d97a8] truncate"><button type="button" data-filter-brand="${escapeHtml(a.game.brandname)}" class="hover:text-[#60a5fa] hover:underline transition">${escapeHtml(a.game.brandname)}</button> · ${escapeHtml(a.targetSale.store)} · ${escapeHtml(a.targetSale.campaign_name)}</div>
                         </td>
                         <td class="text-right num">
                           <span class="font-bold ${a.game.median >= 85 ? 'text-[#60a5fa]' : a.game.median >= 75 ? 'text-[#e6eaf0]' : 'text-[#9aa4b5]'}">${a.game.median ?? '—'}</span>
@@ -1255,7 +1283,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
                   <div class="space-y-1.5">
                     <div class="flex items-start justify-between gap-2">
                       <div class="min-w-0">
-                        <div class="text-[11px] text-[#8d97a8] truncate">${escapeHtml(a.targetSale.store)} · ${escapeHtml(a.game.brandname)}</div>
+                        <div class="text-[11px] text-[#8d97a8] truncate">${escapeHtml(a.targetSale.store)} · <button type="button" data-filter-brand="${escapeHtml(a.game.brandname)}" class="hover:text-[#60a5fa] hover:underline transition">${escapeHtml(a.game.brandname)}</button></div>
                         <h3 class="text-[13.5px] font-bold text-white leading-snug line-clamp-2">${escapeHtml(a.game.gamename)}</h3>
                       </div>
                       <button type="button" data-toggle-wish="${a.game.game_id}" class="shrink-0 p-1 ${wished ? 'text-[#fbbf24]' : 'text-[#4e5768]'}" title="ブックマーク切替">
@@ -1296,6 +1324,20 @@ ORDER BY cl.start_timestamp DESC;</pre>
       });
 
       container.querySelectorAll('[data-ext-link]').forEach(a => a.addEventListener('click', e => e.stopPropagation()));
+      container.querySelectorAll('[data-filter-brand]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const b = btn.dataset.filterBrand || '';
+          if (!b) return;
+          state.filters.query = b;
+          state.displayLimit = 60;
+          const inp = document.getElementById('sales-search-input');
+          if (inp) inp.value = b;
+          renderSalesView();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          showToast(`ブランド「${b}」で絞り込みました`, 'info');
+        });
+      });
       container.querySelectorAll('[data-toggle-wish]').forEach(btn => {
         btn.addEventListener('click', e => {
           e.stopPropagation();
@@ -1497,7 +1539,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
           <div class="p-4 border-b border-[#2c3340] bg-[#1a1d25] flex flex-col md:flex-row md:items-start justify-between gap-3">
             <div class="space-y-1">
               <div class="flex flex-wrap items-center gap-2 text-[11px] text-[#8d97a8]">
-                <span class="tag tag-muted">${escapeHtml(game.brandname)}</span>
+                <button type="button" id="history-brand-filter-btn" class="tag tag-muted hover:border-[#60a5fa] hover:text-[#60a5fa] transition cursor-pointer" title="このブランドでセール一覧を絞り込み">${escapeHtml(game.brandname)}</button>
                 <span>発売日: ${escapeHtml(game.sellday || '—')}</span>
                 <span>通常価格: ${formatPrice(game.list_price)}</span>
                 <span>game_id: ${game.game_id}</span>
@@ -1560,6 +1602,20 @@ ORDER BY cl.start_timestamp DESC;</pre>
         </div>
       `;
 
+      const hbBtn = document.getElementById('history-brand-filter-btn');
+      if (hbBtn) {
+        hbBtn.addEventListener('click', () => {
+          state.filters.query = game.brandname;
+          state.displayLimit = 60;
+          const inp = document.getElementById('sales-search-input');
+          if (inp) inp.value = game.brandname;
+          state.activeTab = 'sales';
+          renderTabs();
+          renderSalesView();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          showToast(`ブランド「${game.brandname}」で絞り込みました`, 'info');
+        });
+      }
       document.getElementById('history-wish-btn').addEventListener('click', () => {
         if (state.wishlist.has(game.game_id)) { state.wishlist.delete(game.game_id); showToast('ブックマークから外しました'); }
         else { state.wishlist.add(game.game_id); showToast('ブックマークに追加しました', 'success'); }
@@ -1819,6 +1875,8 @@ ORDER BY cl.start_timestamp DESC;</pre>
       document.getElementById('median-filter-select').addEventListener('change', e => { state.filters.minMedian = Number(e.target.value); state.displayLimit = 60; renderSalesView(); });
       document.getElementById('count-filter-select').addEventListener('change', e => { state.filters.minCount2 = Number(e.target.value); state.displayLimit = 60; renderSalesView(); });
       document.getElementById('stale-days-select').addEventListener('change', e => { state.filters.staleDaysThreshold = Number(e.target.value); state.displayLimit = 60; renderSalesView(); });
+      document.getElementById('price-filter-select').addEventListener('change', e => { state.filters.maxPrice = Number(e.target.value); state.displayLimit = 60; renderSalesView(); });
+      document.getElementById('store-filter-select').addEventListener('change', e => { state.filters.storeFilter = e.target.value; state.displayLimit = 60; renderSalesView(); });
       document.getElementById('sales-sort-select').addEventListener('change', e => { state.sortBy = e.target.value; state.displayLimit = 60; renderSalesView(); });
       document.querySelectorAll('.view-mode-btn').forEach(btn => {
         btn.addEventListener('click', () => { state.viewMode = btn.dataset.viewMode; renderSalesView(); });
@@ -1834,6 +1892,8 @@ ORDER BY cl.start_timestamp DESC;</pre>
         state.filters.includeBundles = true;
         state.filters.minMedian = 0;
         state.filters.minCount2 = 0;
+        state.filters.maxPrice = 0;
+        state.filters.storeFilter = 'all';
         state.filters.staleDaysThreshold = 365;
         state.filters.query = '';
         state.sortBy = 'priority';
@@ -1842,6 +1902,8 @@ ORDER BY cl.start_timestamp DESC;</pre>
         document.getElementById('median-filter-select').value = '0';
         document.getElementById('count-filter-select').value = '0';
         document.getElementById('stale-days-select').value = '365';
+        document.getElementById('price-filter-select').value = '0';
+        document.getElementById('store-filter-select').value = 'all';
         document.getElementById('sales-sort-select').value = 'priority';
         renderSalesView();
         showToast('絞り込み条件をリセットしました');
