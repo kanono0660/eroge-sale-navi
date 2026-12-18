@@ -1,336 +1,430 @@
 <!DOCTYPE html>
-<html lang="ja" class="dark">
+<html lang="ja">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>批評空間セールナビ | セール履歴・最安値・久しぶり判定ツール</title>
+  <title>批評空間セールナビ | ErogameScape Sale Database</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'BIZ UDPGothic', 'Meiryo', 'system-ui', 'sans-serif'],
-            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
-          }
-        }
-      }
-    };
-  </script>
   <style>
+    :root {
+      --bg-page: #161920;
+      --bg-nav: #101217;
+      --bg-surface: #1e222b;
+      --bg-subtle: #1a1d25;
+      --bg-hover: #262c38;
+      --border: #2c3340;
+      --border-strong: #3d4657;
+      --text-main: #e6eaf0;
+      --text-sub: #a0aab9;
+      --text-muted: #6f798a;
+      --accent: #3b82f6;
+      --accent-dark: #2563eb;
+    }
     html { scroll-behavior: smooth; }
     body {
-      background: radial-gradient(circle at top right, #1e293b 0%, #111827 45%, #0f172a 100%);
-      color: #f1f5f9;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "BIZ UDPGothic", Meiryo, sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
     }
-    .glass-panel {
-      background: rgba(30, 41, 59, 0.72);
-      backdrop-filter: blur(14px);
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      box-shadow: 0 10px 30px -12px rgba(2, 6, 23, 0.5);
+    .db-panel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
     }
-    .scrollbar-thin::-webkit-scrollbar { height: 6px; width: 6px; }
-    .scrollbar-thin::-webkit-scrollbar-track { background: #0f172a; }
-    .scrollbar-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
-    .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #475569; }
+    .db-input {
+      background-color: #13161c;
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      color: var(--text-main);
+    }
+    .db-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .db-btn {
+      background-color: #252b36;
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      color: var(--text-main);
+      transition: background-color 0.12s, border-color 0.12s;
+    }
+    .db-btn:hover {
+      background-color: #2f3746;
+      border-color: #525e75;
+    }
+    .num { font-variant-numeric: tabular-nums; }
+    .scrollbar-thin::-webkit-scrollbar { height: 7px; width: 7px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: #13161c; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #374050; border-radius: 3px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #4a5568; }
+    .nav-tab {
+      position: relative;
+      padding: 12px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-sub);
+      white-space: nowrap;
+      border-bottom: 2px solid transparent;
+      transition: color 0.12s, border-color 0.12s;
+    }
+    .nav-tab:hover { color: #ffffff; }
+    .nav-tab.active {
+      color: #ffffff;
+      border-bottom-color: var(--accent);
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 2px;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.5;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .tag-newlow { background: #33260b; color: #fbbf24; border-color: #6b4c14; }
+    .tag-low { background: #132e22; color: #4ade80; border-color: #1f543a; }
+    .tag-stale { background: #13243b; color: #60a5fa; border-color: #1f406b; }
+    .tag-first { background: #29193b; color: #c084fc; border-color: #4f2c75; }
+    .tag-played { background: #102c2b; color: #2dd4bf; border-color: #1d5451; }
+    .tag-bundle { background: #241c38; color: #a78bfa; border-color: #44346b; }
+    .tag-muted { background: #222732; color: #9aa4b5; border-color: #343b49; }
+    .chip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 3px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--border-strong);
+      background: #1a1e26;
+      color: var(--text-sub);
+      white-space: nowrap;
+      transition: background-color 0.12s, color 0.12s, border-color 0.12s;
+    }
+    .chip-btn:hover { background: #252b36; color: #fff; }
+    .chip-btn.active {
+      background: #1d3252;
+      border-color: #3b82f6;
+      color: #dbeafe;
+      font-weight: 600;
+    }
+    .chip-btn.active-amber { background: #33260b; border-color: #d97706; color: #fde68a; font-weight: 600; }
+    .chip-btn.active-green { background: #132e22; border-color: #16a34a; color: #bbf7d0; font-weight: 600; }
+    .chip-btn.active-sky { background: #13243b; border-color: #3b82f6; color: #bfdbfe; font-weight: 600; }
+    .chip-btn.active-violet { background: #29193b; border-color: #9333ea; color: #e9d5ff; font-weight: 600; }
+    .chip-btn.active-teal { background: #102c2b; border-color: #0d9488; color: #99f6e4; font-weight: 600; }
+    .chip-btn.active-rose { background: #36161d; border-color: #e11d48; color: #fecdd3; font-weight: 600; }
+    .db-table th {
+      background: var(--bg-subtle);
+      color: var(--text-sub);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      border-bottom: 1px solid var(--border-strong);
+      padding: 8px 10px;
+      white-space: nowrap;
+    }
+    .db-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    .db-table tbody tr:hover {
+      background-color: var(--bg-hover);
+    }
+    @media (max-width: 640px) {
+      .nav-tab { padding: 11px 10px; font-size: 12px; }
+    }
   </style>
 </head>
-<body class="min-h-screen font-sans antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
-  <!-- Header -->
-  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-900/80 backdrop-blur-md">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div class="flex h-14 sm:h-16 items-center justify-between gap-2">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 shadow-lg shadow-indigo-500/20">
-            <i data-lucide="trending-down" class="h-5 w-5 text-white"></i>
-          </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <h1 class="truncate text-base sm:text-lg font-bold tracking-tight text-white">批評空間セールナビ</h1>
-              <span id="data-source-badge" class="hidden sm:inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-300">
-                サンプルデータ
-              </span>
-            </div>
-            <p class="hidden md:block text-xs text-slate-400">ErogameScape 連携・最安値更新 &amp; 久しぶりセール抽出ダッシュボード</p>
-          </div>
-        </div>
-
-        <!-- Navigation Tabs -->
-        <nav class="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/90 p-1">
-          <button type="button" data-tab="sales" class="nav-tab flex items-center gap-1.5 rounded-lg px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium transition whitespace-nowrap">
-            <i data-lucide="flame" class="h-4 w-4"></i>
-            <span>開催中セール</span>
-          </button>
-          <button type="button" data-tab="history" class="nav-tab flex items-center gap-1.5 rounded-lg px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium transition whitespace-nowrap">
-            <i data-lucide="search" class="h-4 w-4"></i>
-            <span>作品履歴検索</span>
-          </button>
-          
+<body class="min-h-screen antialiased selection:bg-blue-600/40 selection:text-white">
+  <!-- Top Navbar (SteamDB / MAL style) -->
+  <header class="sticky top-0 z-30 border-b border-[#2c3340] bg-[#101217]">
+    <div class="mx-auto max-w-[1320px] px-3 sm:px-5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-4 min-w-0">
+        <a href="#top" id="brand-home-link" class="flex items-center gap-2 shrink-0 py-2.5 text-white hover:opacity-90">
+          <span class="inline-flex h-6 w-6 items-center justify-center rounded-[3px] bg-[#2563eb] text-white">
+            <i data-lucide="bar-chart-3" class="h-3.5 w-3.5"></i>
+          </span>
+          <span class="text-[14px] font-bold tracking-tight">批評空間セールナビ</span>
+        </a>
+        <nav class="flex items-center gap-0.5 overflow-x-auto scrollbar-thin" aria-label="メインナビゲーション">
+          <button type="button" data-tab="sales" class="nav-tab active">開催中セール</button>
+          <button type="button" data-tab="history" class="nav-tab">作品履歴検索</button>
+          <button type="button" data-tab="import" class="nav-tab">データ管理</button>
         </nav>
+      </div>
+      <div class="hidden md:flex items-center gap-2 shrink-0">
+        <span id="data-source-badge" class="tag tag-newlow">サンプルデータ</span>
       </div>
     </div>
   </header>
 
-  <!-- Main Content -->
-  <main class="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
-    <!-- Data notice banner (compact) -->
-    <div id="demo-banner" class="hidden flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-indigo-500/25 bg-indigo-500/10 px-4 py-2.5 text-xs text-indigo-200">
-      <div class="flex items-start sm:items-center gap-2">
-        <i data-lucide="info" class="h-4 w-4 shrink-0 text-indigo-400 mt-0.5 sm:mt-0"></i>
-        <span>現在は動作確認用の<strong>サンプル価格・中央値データ</strong>（基準日: 2026-12-17）を表示中です。批評空間の実SQL出力CSV/JSONを取り込むとそのまま実データ分析に切り替わります。</span>
+  <!-- Main Container -->
+  <main id="top" class="mx-auto max-w-[1320px] px-3 sm:px-5 py-4 space-y-3">
+    <!-- Subtle Sample Data Notice -->
+    <div id="demo-banner" class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border border-[#4a3b1b] bg-[#241e11] px-3 py-2 rounded-[3px] text-[12px] text-[#e5cfa0]">
+      <div class="flex items-center gap-2">
+        <i data-lucide="info" class="h-3.5 w-3.5 shrink-0 text-[#f59e0b]"></i>
+        <span>現在は動作確認用の<strong>サンプルデータ</strong>（基準日: 2026-12-17）を表示中です。実データは「データ管理」タブからCSV/JSONで取り込めます。</span>
       </div>
-      <button type="button" id="banner-goto-import" class="shrink-0 inline-flex items-center gap-1 rounded-lg bg-indigo-500/20 px-2.5 py-1 font-medium text-indigo-100 hover:bg-indigo-500/35 transition self-start sm:self-auto">
-        <span>実データ取込へ</span>
-        <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+      <button type="button" id="banner-goto-import" class="shrink-0 text-[12px] font-semibold text-[#fbbf24] hover:underline self-start sm:self-auto">
+        データ管理へ →
       </button>
     </div>
 
-    <!-- VIEW 1: ACTIVE SALES EXPLORER -->
-    <section id="view-sales" class="space-y-6">
-      <!-- Step 1: Campaign Selector -->
-      <div class="space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <span class="inline-flex h-6 w-6 items-center justify-center rounded-md bg-indigo-500/20 text-xs font-bold text-indigo-300">1</span>
-            <h2 class="text-sm sm:text-base font-semibold text-white">開催中セールを選択</h2>
-          </div>
-          <span class="text-xs text-slate-400">選択したセールの対象作品から条件を絞り込みます</span>
+    <!-- VIEW 1: ACTIVE SALES DATABASE -->
+    <section id="view-sales" class="space-y-3">
+      <!-- Page Title + Summary Strip (SteamDB style single hairline bar) -->
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-2 pb-1">
+        <div>
+          <h1 class="text-[18px] font-bold text-white tracking-tight">開催中セール一覧</h1>
+          <p class="text-[12px] text-[#8d97a8]">対象セールを選択し、最安値更新・久しぶり・中央値・データ数で絞り込めます。</p>
         </div>
-        <div class="glass-panel rounded-3xl p-3.5 sm:p-4 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2 px-1">
-            <span id="selected-campaigns-label" class="text-xs font-medium text-indigo-300">すべて表示中（複数選択可）</span>
-            <button type="button" id="clear-campaigns-btn" class="text-[11px] text-slate-400 hover:text-white transition">選択をすべて解除（全セール表示）</button>
-          </div>
-          <div id="campaign-cards" class="max-h-52 sm:max-h-60 overflow-y-auto scrollbar-thin grid grid-cols-1 md:grid-cols-2 gap-1.5 pr-1"></div>
-        </div>
+        <div id="sales-kpi-bar" class="flex flex-wrap items-center divide-x divide-[#2c3340] border border-[#2c3340] bg-[#1a1d25] rounded-[3px] overflow-hidden"></div>
       </div>
 
-      <!-- KPI Summary Bar -->
-      <div id="sales-kpi-bar" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
-
-      <!-- Step 2: Filters & Toolbar -->
-      <div class="glass-panel rounded-3xl p-4 sm:p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+      <!-- Active Campaign Selector (Compact Multi-Select List) -->
+      <div class="db-panel overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#1a1d25] border-b border-[#2c3340]">
           <div class="flex items-center gap-2">
-            <span class="inline-flex h-6 w-6 items-center justify-center rounded-md bg-emerald-500/20 text-xs font-bold text-emerald-300">2</span>
-            <h2 class="text-sm sm:text-base font-semibold text-white">条件で絞り込み</h2>
+            <span class="text-[12px] font-bold text-white">対象セール選択</span>
+            <span id="selected-campaigns-label" class="text-[11px] text-[#8d97a8]"></span>
           </div>
-          <div class="flex items-center gap-2">
-            <button type="button" id="reset-filters-btn" class="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-slate-700 hover:text-white transition">
-              <i data-lucide="rotate-ccw" class="h-3.5 w-3.5"></i>
-              <span>条件リセット</span>
-            </button>
-            <button type="button" id="export-csv-btn" class="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 text-xs font-medium text-emerald-300 hover:bg-emerald-500/25 transition">
-              <i data-lucide="download" class="h-3.5 w-3.5"></i>
-              <span>結果をCSV出力</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Filter Chips -->
-        <div class="flex flex-nowrap sm:flex-wrap overflow-x-auto sm:overflow-visible scrollbar-thin gap-2 pb-1 sm:pb-0 -mx-1 px-1">
-          <button type="button" data-filter="newLowestOnly" class="filter-chip shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition">
-            <i data-lucide="sparkles" class="h-3.5 w-3.5"></i>
-            <span>最安値更新のみ</span>
-          </button>
-          <button type="button" data-filter="lowestOnly" class="filter-chip shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition">
-            <i data-lucide="award" class="h-3.5 w-3.5"></i>
-            <span>最安値（タイ含む）</span>
-          </button>
-          <button type="button" data-filter="staleOnly" class="filter-chip shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition">
-            <i data-lucide="clock" class="h-3.5 w-3.5"></i>
-            <span id="stale-chip-label">1年以上ぶり</span>
-          </button>
-          <button type="button" data-filter="firstSaleOnly" class="filter-chip shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition">
-            <i data-lucide="star" class="h-3.5 w-3.5"></i>
-            <span>初セール</span>
-          </button>
-          <button type="button" data-filter="wishlistOnly" class="filter-chip shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition">
-            <i data-lucide="bookmark" class="h-3.5 w-3.5"></i>
-            <span>ウォッチ中のみ</span>
-          </button>
-          <button type="button" id="toggle-bundle-btn" class="shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition">
-            <i data-lucide="package" class="h-3.5 w-3.5"></i>
-            <span id="toggle-bundle-label">まとめ買い: 含む（1本換算）</span>
+          <button type="button" id="clear-campaigns-btn" class="text-[11px] text-[#60a5fa] hover:underline">
+            全セール表示（選択解除）
           </button>
         </div>
+        <div id="campaign-cards" class="max-h-44 overflow-y-auto scrollbar-thin grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-[#2c3340]"></div>
+      </div>
 
-        <!-- Search & Dropdown Controls -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 pt-1">
-          <div class="sm:col-span-2 lg:col-span-3 relative">
-            <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400"></i>
-            <input id="sales-search-input" type="text" placeholder="作品名・ブランド名で絞り込み..." class="w-full rounded-xl border border-slate-700 bg-slate-950/80 pl-9 pr-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+      <!-- Search Bar + Collapsible Filter Toggle -->
+      <div class="db-panel">
+        <div class="p-2.5 sm:p-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <div class="relative flex-1 min-w-0">
+            <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#6f798a]"></i>
+            <input id="sales-search-input" type="text" placeholder="作品名・ブランド名・セール名で検索..." class="db-input w-full pl-8 pr-3 py-1.5 text-[13px] placeholder-[#646e80]" />
           </div>
-          <div class="lg:col-span-2">
-            <select id="median-filter-select" aria-label="中央値フィルタ" class="w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none">
-              <option value="0">中央値: すべて</option>
-              <option value="70">中央値: 70以上</option>
-              <option value="75">中央値: 75以上</option>
-              <option value="80">中央値: 80以上</option>
-              <option value="85">中央値: 85以上</option>
-            </select>
-          </div>
-          <div class="lg:col-span-2">
-            <select id="count-filter-select" aria-label="データ数フィルタ" class="w-full rounded-2xl border border-slate-700/80 bg-slate-900/75 px-3 py-2 text-sm text-slate-100 focus:border-indigo-400 focus:outline-none">
-              <option value="0">データ数: すべて</option>
-              <option value="50">データ数: 50件以上</option>
-              <option value="100">データ数: 100件以上</option>
-              <option value="300">データ数: 300件以上</option>
-              <option value="500">データ数: 500件以上</option>
-              <option value="1000">データ数: 1,000件以上</option>
-            </select>
-          </div>
-          <div class="lg:col-span-2">
-            <select id="stale-days-select" aria-label="久しぶり基準日数" class="w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none">
-              <option value="180">久しぶり: 半年(180日)+</option>
-              <option value="365" selected>久しぶり: 1年(365日)+</option>
-              <option value="540">久しぶり: 1.5年(540日)+</option>
-              <option value="730">久しぶり: 2年(730日)+</option>
-            </select>
-          </div>
-          <div class="lg:col-span-2">
-            <select id="sales-sort-select" aria-label="並び替え" class="w-full rounded-2xl border border-slate-700/80 bg-slate-900/75 px-3 py-2 text-sm text-slate-100 focus:border-indigo-400 focus:outline-none">
+          <div class="flex items-center gap-1.5 shrink-0">
+            <select id="sales-sort-select" aria-label="並び替え" class="db-input px-2.5 py-1.5 text-[12px]">
               <option value="priority">並び順: お買い得優先</option>
               <option value="count_desc">並び順: データ数が多い順</option>
               <option value="median_desc">並び順: 中央値が高い順</option>
+              <option value="stale_desc">並び順: 久しぶり順</option>
+              <option value="discount_desc">並び順: 割引率が高い順</option>
+              <option value="price_asc">並び順: 価格が安い順</option>
+              <option value="name_asc">並び順: 作品名順</option>
             </select>
+            <button type="button" id="toggle-filters-btn" aria-expanded="true" class="db-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap">
+              <i data-lucide="sliders-horizontal" class="h-3.5 w-3.5"></i>
+              <span>フィルター</span>
+              <span id="active-filter-count" class="hidden rounded-[2px] bg-[#2563eb] px-1 text-[10px] font-bold text-white num">0</span>
+              <i data-lucide="chevron-down" id="filter-chevron" class="h-3.5 w-3.5 transition-transform"></i>
+            </button>
+            <div class="inline-flex border border-[#3d4657] rounded-[3px] overflow-hidden bg-[#13161c]">
+              <button type="button" data-view-mode="table" class="view-mode-btn px-2 py-1.5 text-[#8d97a8] hover:text-white transition" title="テーブル表示">
+                <i data-lucide="list" class="h-3.5 w-3.5"></i>
+              </button>
+              <button type="button" data-view-mode="cards" class="view-mode-btn px-2 py-1.5 text-[#8d97a8] hover:text-white transition border-l border-[#2c3340]" title="カード表示">
+                <i data-lucide="layout-grid" class="h-3.5 w-3.5"></i>
+              </button>
+            </div>
           </div>
-          <div class="lg:col-span-1 flex items-center justify-end">
-            <div class="inline-flex w-full md:w-auto rounded-xl border border-slate-700 bg-slate-950/80 p-0.5">
-              <button type="button" data-view-mode="table" class="view-mode-btn flex-1 md:flex-none rounded-lg p-1.5 transition" title="テーブル表示">
-                <i data-lucide="list" class="h-4 w-4 mx-auto"></i>
-              </button>
-              <button type="button" data-view-mode="cards" class="view-mode-btn flex-1 md:flex-none rounded-lg p-1.5 transition" title="カード表示">
-                <i data-lucide="layout-grid" class="h-4 w-4 mx-auto"></i>
-              </button>
+        </div>
+
+        <!-- Collapsible Filter Panel -->
+        <div id="collapsible-filter-panel" class="border-t border-[#2c3340] bg-[#1a1d25] p-3 space-y-2.5">
+          <!-- Status Chips -->
+          <div class="flex flex-nowrap sm:flex-wrap overflow-x-auto sm:overflow-visible scrollbar-thin items-center gap-1.5 pb-0.5 sm:pb-0">
+            <button type="button" data-filter="newLowestOnly" class="filter-chip chip-btn">最安値更新</button>
+            <button type="button" data-filter="lowestOnly" class="filter-chip chip-btn">最安値（タイ含む）</button>
+            <button type="button" data-filter="staleOnly" class="filter-chip chip-btn"><span id="stale-chip-label">1年以上ぶり</span></button>
+            <button type="button" data-filter="firstSaleOnly" class="filter-chip chip-btn">初セール</button>
+            <button type="button" data-filter="wishlistOnly" class="filter-chip chip-btn">ウォッチ中</button>
+            <button type="button" data-filter="excludePlayed" class="filter-chip chip-btn"><span id="exclude-played-label">プレイ済みを除く</span></button>
+            <button type="button" id="toggle-bundle-btn" class="chip-btn"><span id="toggle-bundle-label">まとめ買い: 含む（1本換算）</span></button>
+          </div>
+
+          <!-- Numeric Filters & Utility Buttons -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#262c38]">
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="inline-flex items-center gap-1.5 text-[11px] text-[#9aa4b5]">
+                <span>中央値</span>
+                <select id="median-filter-select" aria-label="中央値フィルタ" class="db-input px-2 py-1 text-[12px]">
+                  <option value="0">すべて</option>
+                  <option value="70">70以上</option>
+                  <option value="75">75以上</option>
+                  <option value="80">80以上</option>
+                  <option value="85">85以上</option>
+                </select>
+              </label>
+              <label class="inline-flex items-center gap-1.5 text-[11px] text-[#9aa4b5]">
+                <span>データ数</span>
+                <select id="count-filter-select" aria-label="データ数フィルタ" class="db-input px-2 py-1 text-[12px]">
+                  <option value="0">すべて</option>
+                  <option value="50">50件以上</option>
+                  <option value="100">100件以上</option>
+                  <option value="300">300件以上</option>
+                  <option value="500">500件以上</option>
+                  <option value="1000">1,000件以上</option>
+                </select>
+              </label>
+              <label class="inline-flex items-center gap-1.5 text-[11px] text-[#9aa4b5]">
+                <span>間隔基準</span>
+                <select id="stale-days-select" aria-label="久しぶり基準日数" class="db-input px-2 py-1 text-[12px]">
+                  <option value="180">半年(180日)+</option>
+                  <option value="365" selected>1年(365日)+</option>
+                  <option value="540">1.5年(540日)+</option>
+                  <option value="730">2年(730日)+</option>
+                </select>
+              </label>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="reset-filters-btn" class="db-btn px-2.5 py-1 text-[11px] font-medium">条件リセット</button>
+              <button type="button" id="export-csv-btn" class="db-btn px-2.5 py-1 text-[11px] font-medium text-[#4ade80] border-[#27593d] bg-[#14291e] hover:bg-[#1a3627]">CSV出力</button>
+            </div>
+          </div>
+
+          <!-- Account UID Strip (preserved intact) -->
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-[#262c38]">
+            <span class="text-[11px] font-semibold text-[#9aa4b5] shrink-0">批評空間アカウント (uid):</span>
+            <div class="flex flex-1 flex-wrap items-center gap-1.5">
+              <input id="uid-input" type="text" placeholder="例: your_uid（デモ時は demo と入力）" class="db-input flex-1 min-w-[170px] max-w-[260px] px-2.5 py-1 text-[12px] placeholder-[#646e80]" />
+              <button type="button" id="apply-uid-btn" class="db-btn px-2.5 py-1 text-[11px] font-semibold bg-[#102c2b] border-[#1d5451] text-[#5eead4] hover:bg-[#163d3b]">適用</button>
+              <button type="button" id="goto-played-import-btn" class="db-btn px-2.5 py-1 text-[11px]">プレイ履歴CSV取込へ</button>
+              <span id="uid-status-badge" class="text-[11px] text-[#8d97a8]"></span>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Results Area -->
+      <!-- Results Table / Cards -->
       <div id="sales-results-container"></div>
     </section>
 
-    <!-- VIEW 2: GAME SALE HISTORY SEARCH -->
-    <section id="view-history" class="hidden space-y-6">
-      <div class="glass-panel rounded-2xl p-5 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base sm:text-lg font-semibold text-white">作品からセール履歴を検索</h2>
-            <p class="text-xs text-slate-400">いつセールが来たか・過去最安値と記録日・セール間隔・現在のセール状況を確認できます</p>
-          </div>
+    <!-- VIEW 2: GAME HISTORY DATABASE ENTRY -->
+    <section id="view-history" class="hidden space-y-3">
+      <div class="db-panel p-3 space-y-2.5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+          <h1 class="text-[16px] font-bold text-white">作品セール履歴検索</h1>
+          <span class="text-[11px] text-[#8d97a8]">過去セール日・最安値・開催間隔・価格推移グラフを確認できます</span>
         </div>
-
         <div class="relative">
-          <i data-lucide="search" class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400"></i>
-          <input id="history-search-input" type="text" placeholder="例: WHITE ALBUM2、素晴らしき日々、装甲悪鬼村正、ゆずソフト..." class="w-full rounded-xl border border-slate-700 bg-slate-950 pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
-          <div id="history-search-dropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 z-20 max-h-72 overflow-y-auto scrollbar-thin rounded-xl border border-slate-700 bg-slate-900 shadow-2xl"></div>
+          <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6f798a]"></i>
+          <input id="history-search-input" type="text" placeholder="作品名・ブランド名で検索（データ数が多い順に表示）..." class="db-input w-full pl-9 pr-3 py-2 text-[13px] placeholder-[#646e80]" />
+          <div id="history-search-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 z-20 max-h-80 overflow-y-auto scrollbar-thin border border-[#3d4657] bg-[#1a1d25] shadow-xl rounded-[3px]"></div>
         </div>
-
-        <!-- Quick pick pills -->
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="text-xs text-slate-500">クイック選択:</span>
-          <div id="history-quick-picks" class="flex flex-wrap gap-1.5"></div>
+        <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+          <span class="text-[11px] text-[#6f798a] mr-1">人気作品:</span>
+          <div id="history-quick-picks" class="flex flex-wrap gap-1"></div>
         </div>
       </div>
 
-      <!-- Selected Game Detail -->
-      <div id="history-detail-container" class="space-y-6"></div>
+      <div id="history-detail-container" class="space-y-3"></div>
     </section>
 
-    <!-- VIEW 3: EROGAMESCAPE INTEGRATION / CSV IMPORT -->
-    <section id="view-import" class="hidden space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Left: Upload / Paste -->
-        <div class="lg:col-span-7 space-y-5">
-          <div class="glass-panel rounded-2xl p-5 space-y-4">
-            <div class="flex items-start justify-between gap-3">
-              <div>
-                <h2 class="text-base sm:text-lg font-semibold text-white">批評空間 CSV / JSON データ取込</h2>
-                <p class="text-xs text-slate-400 mt-0.5">ブラウザから ErogameScape へ直接アクセスできないため、SQL実行結果の CSV または JSON を読み込んで全機能を利用します。</p>
-              </div>
-              <button type="button" id="reset-demo-data-btn" class="shrink-0 inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-700 hover:text-white transition">
-                <i data-lucide="rotate-ccw" class="h-3.5 w-3.5"></i>
-                <span>デモに戻す</span>
-              </button>
+    <!-- VIEW 3: DATA MANAGEMENT (CSV/JSON & SQL TEMPLATES) -->
+    <section id="view-import" class="hidden space-y-3">
+      <div class="pb-1">
+        <h1 class="text-[18px] font-bold text-white">データ管理（CSV / JSON 取込・SQL）</h1>
+        <p class="text-[12px] text-[#8d97a8]">批評空間（ErogameScape）のSQL出力データを読み込むと、アプリ全体のデータが即時更新されます。</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+        <!-- Left: Upload / Paste / Schema -->
+        <div class="lg:col-span-7 space-y-3">
+          <div class="db-panel overflow-hidden">
+            <div class="flex items-center justify-between px-3 py-2 bg-[#1a1d25] border-b border-[#2c3340]">
+              <h2 class="text-[13px] font-bold text-white">セールデータ取込（CSV / JSON）</h2>
+              <button type="button" id="reset-demo-data-btn" class="db-btn px-2 py-0.5 text-[11px]">サンプルに戻す</button>
             </div>
+            <div class="p-3 space-y-3">
+              <label for="file-import-input" id="dropzone" class="flex flex-col items-center justify-center border border-dashed border-[#4a5568] bg-[#13161c] px-4 py-6 text-center cursor-pointer hover:border-[#3b82f6] transition rounded-[3px]">
+                <i data-lucide="upload" class="h-5 w-5 text-[#60a5fa] mb-1.5"></i>
+                <p class="text-[12px] font-semibold text-[#e6eaf0]">CSV または JSON ファイルをドロップ、またはクリックして選択</p>
+                <p class="text-[11px] text-[#6f798a] mt-0.5">必須列: game_id, gamename, brandname, campaign_name, sale_price, start_date</p>
+                <input id="file-import-input" type="file" accept=".csv,.json,text/csv,application/json" class="hidden" />
+              </label>
 
-            <!-- Dropzone -->
-            <label for="file-import-input" id="dropzone" class="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-700 bg-slate-950/60 px-6 py-8 text-center cursor-pointer hover:border-indigo-500/70 hover:bg-indigo-500/5 transition">
-              <div class="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-500/15 text-indigo-300 mb-3">
-                <i data-lucide="upload-cloud" class="h-6 w-6"></i>
-              </div>
-              <p class="text-sm font-medium text-slate-200">CSV または JSON ファイルをドロップ、またはクリックして選択</p>
-              <p class="text-xs text-slate-500 mt-1">必須列: game_id, gamename, brandname, campaign_name, sale_price, start_date</p>
-              <input id="file-import-input" type="file" accept=".csv,.json,text/csv,application/json" class="hidden" />
-            </label>
-
-            <!-- CSV Paste Box -->
-            <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <label for="paste-data-input" class="text-xs font-medium text-slate-300">または CSV / JSON を直接貼り付け</label>
-                <button type="button" id="download-template-csv-btn" class="text-xs text-indigo-400 hover:text-indigo-300 transition">テンプレートCSVをDL</button>
-              </div>
-              <textarea id="paste-data-input" rows="5" placeholder='game_id,gamename,brandname,median,count2,sellday,list_price,campaign_id,campaign_name,store,sale_price,start_date,end_date,is_active' class="w-full rounded-xl border border-slate-700 bg-slate-950/80 p-3 font-mono text-xs text-slate-200 placeholder-slate-600 focus:border-indigo-500 focus:outline-none"></textarea>
-              <div class="flex justify-end">
-                <button type="button" id="apply-paste-data-btn" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 transition">
-                  <i data-lucide="check" class="h-4 w-4"></i>
-                  <span>貼り付けデータを反映</span>
-                </button>
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <label for="paste-data-input" class="text-[12px] font-medium text-[#a0aab9]">または CSV / JSON を直接貼り付け</label>
+                  <button type="button" id="download-template-csv-btn" class="text-[11px] text-[#60a5fa] hover:underline">テンプレートCSVをダウンロード</button>
+                </div>
+                <textarea id="paste-data-input" rows="5" placeholder='game_id,gamename,brandname,median,count2,sellday,list_price,campaign_id,campaign_name,store,sale_price,start_date,end_date,is_active' class="db-input w-full p-2.5 font-mono text-[11px] placeholder-[#525c6e]"></textarea>
+                <div class="flex justify-end">
+                  <button type="button" id="apply-paste-data-btn" class="rounded-[3px] bg-[#2563eb] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1d4ed8] transition">貼り付けデータを反映</button>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- Schema Info -->
-          <div class="glass-panel rounded-2xl p-5 space-y-3">
-            <h3 class="text-sm font-semibold text-white">対応しているデータ列（批評空間テーブル対応）</h3>
+          <!-- Played Games CSV Import -->
+          <div class="db-panel overflow-hidden">
+            <div class="flex items-center justify-between px-3 py-2 bg-[#1a1d25] border-b border-[#2c3340]">
+              <h2 class="text-[13px] font-bold text-white">プレイ済み一覧取込（userreview 結果）</h2>
+              <button type="button" id="load-demo-played-btn" class="text-[11px] text-[#2dd4bf] hover:underline">デモ用プレイ済みを適用</button>
+            </div>
+            <div class="p-3 space-y-2">
+              <textarea id="played-paste-input" rows="4" placeholder='game_id,gamename,tokuten,is_played&#10;11462,WHITE ALBUM2,92,true&#10;3420,CLANNAD,88,true' class="db-input w-full p-2 font-mono text-[11px] placeholder-[#525c6e]"></textarea>
+              <div class="flex items-center justify-between">
+                <button type="button" id="clear-played-btn" class="text-[11px] text-[#8d97a8] hover:text-[#fb7185]">プレイ済み登録をクリア</button>
+                <button type="button" id="apply-played-paste-btn" class="db-btn px-3 py-1 text-[12px] font-semibold bg-[#102c2b] border-[#1d5451] text-[#5eead4] hover:bg-[#163d3b]">プレイ済みを反映</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Schema Table -->
+          <div class="db-panel overflow-hidden">
+            <div class="px-3 py-2 bg-[#1a1d25] border-b border-[#2c3340]">
+              <h2 class="text-[13px] font-bold text-white">対応データ列（批評空間スキーマ）</h2>
+            </div>
             <div class="overflow-x-auto scrollbar-thin">
-              <table class="w-full text-left text-xs">
+              <table class="db-table w-full text-left text-[12px]">
                 <thead>
-                  <tr class="border-b border-slate-800 text-slate-400">
-                    <th class="py-2 pr-3 font-medium">列名</th>
-                    <th class="py-2 pr-3 font-medium">意味</th>
-                    <th class="py-2 font-medium">例</th>
+                  <tr>
+                    <th>列名</th>
+                    <th>説明</th>
+                    <th>例</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-800/60 text-slate-300 font-mono">
-                  <tr><td class="py-1.5 pr-3 text-indigo-300">game_id</td><td class="py-1.5 pr-3 font-sans">gamelist.id</td><td class="py-1.5">11462</td></tr>
-                  <tr><td class="py-1.5 pr-3 text-indigo-300">gamename</td><td class="py-1.5 pr-3 font-sans">作品名</td><td class="py-1.5 font-sans">サンプル作品名</td></tr>
-                  <tr><td class="py-1.5 pr-3 text-indigo-300">brandname</td><td class="py-1.5 pr-3 font-sans">brandlist.brandname</td><td class="py-1.5 font-sans">サンプルブランド</td></tr>
-                  <tr><td class="py-1.5 pr-3 text-indigo-300">median / count2</td><td class="py-1.5 pr-3 font-sans">中央値 / 投票数</td><td class="py-1.5">82 / 1450</td></tr>
-                  <tr><td class="py-1.5 pr-3 text-indigo-300">list_price</td><td class="py-1.5 pr-3 font-sans">通常DL価格（円）</td><td class="py-1.5">6600</td></tr>
-                  <tr><td class="py-1.5 pr-3 text-indigo-300">campaign_name / store</td><td class="py-1.5 pr-3 font-sans">キャンペーン名 / ストア</td><td class="py-1.5 font-sans">FANZA 500円セール / FANZA</td></tr>
-                  <tr><td class="py-1.5 pr-3 text-indigo-300">sale_price</td><td class="py-1.5 pr-3 font-sans">セール価格（円）</td><td class="py-1.5">500</td></tr>
-                  <tr><td class="py-1.5 pr-3 text-indigo-300">start_date / end_date</td><td class="py-1.5 pr-3 font-sans">開始日 / 終了日</td><td class="py-1.5">2026-12-01 / 2027-01-13</td></tr>
-                  <tr><td class="py-1.5 pr-3 text-indigo-300">is_active</td><td class="py-1.5 pr-3 font-sans">開催中フラグ</td><td class="py-1.5">true / false（1/0可）</td></tr>
+                <tbody class="font-mono text-[11px] text-[#c3cbd9]">
+                  <tr><td class="text-[#60a5fa]">game_id</td><td class="font-sans">gamelist.id</td><td>11462</td></tr>
+                  <tr><td class="text-[#60a5fa]">gamename / brandname</td><td class="font-sans">作品名 / ブランド名</td><td class="font-sans">WHITE ALBUM2 / Leaf</td></tr>
+                  <tr><td class="text-[#60a5fa]">median / count2</td><td class="font-sans">中央値 / データ数</td><td>90 / 2840</td></tr>
+                  <tr><td class="text-[#60a5fa]">list_price / sale_price</td><td class="font-sans">通常価格 / セール価格</td><td>8580 / 1980</td></tr>
+                  <tr><td class="text-[#60a5fa]">campaign_name / store</td><td class="font-sans">セール名 / ストア名</td><td class="font-sans">FANZA 500円セール / FANZA</td></tr>
+                  <tr><td class="text-[#60a5fa]">start_date / end_date</td><td class="font-sans">開始日 / 終了日</td><td>2026-12-01 / 2027-01-13</td></tr>
+                  <tr><td class="text-[#60a5fa]">is_active / is_bundle</td><td class="font-sans">開催中 / まとめ買いフラグ</td><td>true / false</td></tr>
+                  <tr><td class="text-[#60a5fa]">sale_url / dmm / dlsite_id</td><td class="font-sans">ストア直リンク・作品ID</td><td>VJ012345</td></tr>
                 </tbody>
               </table>
             </div>
           </div>
         </div>
 
-        <!-- Right: ErogameScape SQL Templates -->
-        <div class="lg:col-span-5 space-y-5">
-          <div class="glass-panel rounded-2xl p-5 space-y-4">
-            <div>
-              <h3 class="text-sm sm:text-base font-semibold text-white">批評空間 SQL テンプレート</h3>
-              <p class="text-xs text-slate-400 mt-0.5">ErogameScape の SQL 実行フォームに貼り付けて実行し、結果下部の CSV ダウンロードで取得できます。</p>
+        <!-- Right: SQL Templates -->
+        <div class="lg:col-span-5 space-y-3">
+          <div class="db-panel overflow-hidden">
+            <div class="px-3 py-2 bg-[#1a1d25] border-b border-[#2c3340]">
+              <h2 class="text-[13px] font-bold text-white">批評空間 SQL テンプレート</h2>
             </div>
+            <div class="p-3 space-y-3">
+              <p class="text-[11px] text-[#8d97a8]">ErogameScape の SQL 実行フォームに貼り付け、結果ページ下部の CSV 出力で取得できます。</p>
 
-            <!-- SQL 1 -->
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-medium text-indigo-300">1. 開催中セール＋全対象作品の過去履歴一括取得</span>
-                <button type="button" data-copy-target="sql-bulk" class="copy-sql-btn inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] text-slate-200 hover:bg-slate-700 transition">
-                  <i data-lucide="copy" class="h-3 w-3"></i>
-                  <span>コピー</span>
-                </button>
-              </div>
-              <pre id="sql-bulk" class="overflow-x-auto scrollbar-thin rounded-xl border border-slate-800 bg-slate-950 p-3 font-mono text-[11px] leading-relaxed text-emerald-300">WITH active_games AS (
+              <div class="space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold text-[#a0aab9]">1. 開催中セール＋過去履歴一括取得</span>
+                  <button type="button" data-copy-target="sql-bulk" class="copy-sql-btn db-btn px-2 py-0.5 text-[11px]">コピー</button>
+                </div>
+                <pre id="sql-bulk" class="overflow-x-auto scrollbar-thin border border-[#2c3340] bg-[#13161c] p-2.5 font-mono text-[10.5px] leading-relaxed text-[#4ade80] rounded-[3px]">WITH active_games AS (
   SELECT DISTINCT cg.game
   FROM campaignlist cl
   INNER JOIN campaign_game cg ON cl.id = cg.campaign
@@ -345,7 +439,7 @@ SELECT
   gl.sellday,
   cl.id AS campaign_id,
   cl.name AS campaign_name,
-  COALESCE(sl.store_name, '') AS store,
+  COALESCE(sl.name, '') AS store,
   cg.content AS content,
   TO_CHAR(cl.start_timestamp, 'YYYY-MM-DD') AS start_date,
   TO_CHAR(cl.end_timestamp, 'YYYY-MM-DD') AS end_date,
@@ -357,18 +451,14 @@ INNER JOIN gamelist gl ON gl.id = cg.game
 INNER JOIN brandlist bl ON bl.id = gl.brandname
 LEFT OUTER JOIN storelist sl ON cl.store = sl.id
 ORDER BY cl.start_timestamp DESC;</pre>
-            </div>
-
-            <!-- SQL 2 -->
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-medium text-sky-300">2. 特定作品のセール履歴のみ取得</span>
-                <button type="button" data-copy-target="sql-single" class="copy-sql-btn inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] text-slate-200 hover:bg-slate-700 transition">
-                  <i data-lucide="copy" class="h-3 w-3"></i>
-                  <span>コピー</span>
-                </button>
               </div>
-              <pre id="sql-single" class="overflow-x-auto scrollbar-thin rounded-xl border border-slate-800 bg-slate-950 p-3 font-mono text-[11px] leading-relaxed text-sky-300">SELECT
+
+              <div class="space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold text-[#a0aab9]">2. 特定作品のセール履歴のみ取得</span>
+                  <button type="button" data-copy-target="sql-single" class="copy-sql-btn db-btn px-2 py-0.5 text-[11px]">コピー</button>
+                </div>
+                <pre id="sql-single" class="overflow-x-auto scrollbar-thin border border-[#2c3340] bg-[#13161c] p-2.5 font-mono text-[10.5px] leading-relaxed text-[#60a5fa] rounded-[3px]">SELECT
   gl.id AS game_id,
   gl.gamename,
   bl.brandname,
@@ -380,40 +470,17 @@ FROM campaignlist cl
 INNER JOIN campaign_game cg ON cl.id = cg.campaign
 INNER JOIN gamelist gl ON gl.id = cg.game
 INNER JOIN brandlist bl ON bl.id = gl.brandname
-WHERE gl.id = 1347 -- ←調べたい game_id
+WHERE gl.id = 1347 -- 調べたい game_id
 ORDER BY cl.start_timestamp DESC;</pre>
-            </div>
-
-            <!-- SQL 3: Played games by account uid -->
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-medium text-teal-300">3. プレイ済み・得点登録済み一覧（uid自動反映）</span>
-                <button type="button" data-copy-target="sql-played" class="copy-sql-btn inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] text-slate-200 hover:bg-slate-700 transition">
-                  <i data-lucide="copy" class="h-3 w-3"></i>
-                  <span>コピー</span>
-                </button>
               </div>
-              <pre id="sql-played" class="overflow-x-auto scrollbar-thin rounded-xl border border-slate-800 bg-slate-950 p-3 font-mono text-[11px] leading-relaxed text-teal-300"></pre>
-            </div>
 
-            <!-- Played CSV/JSON paste box -->
-            <div class="rounded-xl border border-teal-500/25 bg-teal-500/5 p-3.5 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold text-teal-200">プレイ済みCSV / JSON取込（userreview結果）</span>
-                <button type="button" id="load-demo-played-btn" class="text-[11px] text-teal-300 hover:text-teal-200 underline underline-offset-2 transition">デモ用を適用</button>
+              <div class="space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold text-[#a0aab9]">3. プレイ済み一覧（uid 自動反映）</span>
+                  <button type="button" data-copy-target="sql-played" class="copy-sql-btn db-btn px-2 py-0.5 text-[11px]">コピー</button>
+                </div>
+                <pre id="sql-played" class="overflow-x-auto scrollbar-thin border border-[#2c3340] bg-[#13161c] p-2.5 font-mono text-[10.5px] leading-relaxed text-[#2dd4bf] rounded-[3px]"></pre>
               </div>
-              <textarea id="played-paste-input" rows="3" placeholder='game_id,gamename,tokuten,is_played&#10;11462,WHITE ALBUM2,92,true&#10;3420,CLANNAD,88,true' class="w-full rounded-lg border border-slate-700 bg-slate-950/90 p-2 font-mono text-[11px] text-slate-200 placeholder-slate-600 focus:border-teal-500 focus:outline-none"></textarea>
-              <div class="flex items-center justify-between gap-2">
-                <button type="button" id="clear-played-btn" class="text-[11px] text-slate-400 hover:text-rose-300 transition">プレイ済み登録をクリア</button>
-                <button type="button" id="apply-played-paste-btn" class="inline-flex items-center gap-1 rounded-lg bg-teal-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-teal-500 transition">
-                  <span>プレイ済みを反映</span>
-                </button>
-              </div>
-            </div>
-
-            <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs text-slate-400 space-y-1">
-              <p class="font-medium text-slate-300">アカウント名だけで自動除外する構成ヒント</p>
-              <p>プレビュー環境からは批評空間へ直接通信できませんが、実運用時は UserScript や軽量プロキシ（Cloudflare Workers 等）で <code class="text-slate-300">userreview</code> テーブルの <code class="text-slate-300">uid</code> 検索結果をキャッシュすれば、アカウント名入力だけで自動除外できます。</p>
             </div>
           </div>
         </div>
@@ -421,75 +488,44 @@ ORDER BY cl.start_timestamp DESC;</pre>
     </section>
   </main>
 
-  <!-- Detail Modal -->
-  <div id="detail-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-    <div class="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto scrollbar-thin rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl">
-      <div id="detail-modal-content" class="p-5 sm:p-6 space-y-5"></div>
+  <!-- Quick Detail Modal -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75">
+    <div class="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto scrollbar-thin border border-[#3d4657] bg-[#1b1f28] rounded-[4px] shadow-2xl">
+      <div id="detail-modal-content" class="p-4 space-y-3"></div>
     </div>
   </div>
 
   <!-- Toast Container -->
-  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-1.5 pointer-events-none"></div>
 
   <script>
     'use strict';
 
-    const REFERENCE_DATE_STR = new Date().toISOString().slice(0, 10);
-    // Cloudflare Worker をデプロイしたら URL をここに入力（例: 'https://egs-played-proxy.yourname.workers.dev'）
-    const PLAYED_WORKER_URL = '';
+    let REFERENCE_DATE_STR = '2026-12-17';
     const STORAGE_KEY_WISHLIST = 'egs_sale_hub_wishlist_v1';
     const STORAGE_KEY_UID = 'egs_sale_hub_uid_v1';
     const STORAGE_KEY_PLAYED = 'egs_sale_hub_played_v1';
 
-    // Demo played games used when user tests uid="demo" or clicks "デモ用を適用"
-    const DEMO_PLAYED_MAP = {};
+    // Demo played map (for preview when uid="demo" or clicking "デモ用プレイ済みを適用")
+    const DEMO_PLAYED_MAP = {
+      3420: { tokuten: 88, is_played: true },
+      10912: { tokuten: 90, is_played: true },
+      15022: { tokuten: 84, is_played: true },
+      17580: { tokuten: 91, is_played: true }
+    };
 
-    // Realistic DEMO/SAMPLE dataset modeled on ErogameScape schema & 2026-12 winter sale context.
-    // All prices/medians/dates are sample data for interactive UI preview until real CSV/JSON is imported.
+    // Sample preview dataset modeled on ErogameScape schema
     const SAMPLE_CAMPAIGNS = [
-      {
-        campaign_id: 'c_fanza_winter_1500',
-        campaign_name: 'FANZA 1,500円セール【ウィンターセール2026】',
-        store: 'FANZA',
-        start_date: '2026-12-01',
-        end_date: '2027-01-13',
-        tag: '1,500円均一系'
-      },
-      {
-        campaign_id: 'c_fanza_winter_500',
-        campaign_name: 'FANZA 500円セール【ウィンターセール2026】',
-        store: 'FANZA',
-        start_date: '2026-12-01',
-        end_date: '2027-01-13',
-        tag: 'ワンコイン'
-      },
-      {
-        campaign_id: 'c_dlsite_yearend',
-        campaign_name: 'DLsite 年末年始ビッグセール2026',
-        store: 'DLsite',
-        start_date: '2026-12-10',
-        end_date: '2027-01-08',
-        tag: '大型セール'
-      },
-      {
-        campaign_id: 'c_fanza_masterpiece',
-        campaign_name: 'FANZA 名作・半額以上特集【冬】',
-        store: 'FANZA',
-        start_date: '2026-12-05',
-        end_date: '2026-12-28',
-        tag: '名作特集'
-      }
+      { campaign_id: 'c_fanza_winter_1500', campaign_name: 'FANZA 1,500円セール【ウィンターセール2026】', store: 'FANZA', start_date: '2026-12-01', end_date: '2027-01-13' },
+      { campaign_id: 'c_fanza_winter_500', campaign_name: 'FANZA 500円セール【ウィンターセール2026】', store: 'FANZA', start_date: '2026-12-01', end_date: '2027-01-13' },
+      { campaign_id: 'c_dlsite_yearend', campaign_name: 'DLsite 年末年始ビッグセール2026', store: 'DLsite', start_date: '2026-12-10', end_date: '2027-01-08' },
+      { campaign_id: 'c_fanza_masterpiece', campaign_name: 'FANZA 名作・半額以上特集【冬】', store: 'FANZA', start_date: '2026-12-05', end_date: '2026-12-28' },
+      { campaign_id: 'c_fanza_bundle_3', campaign_name: '【まとめ買い】3本選んで3,000円セール', store: 'FANZA', start_date: '2026-12-08', end_date: '2027-01-05' }
     ];
 
     const SAMPLE_GAMES = [
       {
-        game_id: 11462,
-        gamename: 'WHITE ALBUM2',
-        brandname: 'Leaf',
-        median: 90,
-        count2: 2840,
-        sellday: '2011-12-22',
-        list_price: 8580,
+        game_id: 11462, gamename: 'WHITE ALBUM2', brandname: 'Leaf', median: 90, count2: 2840, sellday: '2011-12-22', list_price: 8580, dmm: '', dlsite_id: '', dlsite_domain: 'pro', steam: '',
         sales: [
           { campaign_id: 'p1', campaign_name: 'FANZA 年末セール2022', store: 'FANZA', sale_price: 4290, start_date: '2022-12-15', end_date: '2023-01-10', is_active: false },
           { campaign_id: 'p2', campaign_name: 'FANZA 夏セール2023', store: 'FANZA', sale_price: 3980, start_date: '2023-08-01', end_date: '2023-08-25', is_active: false },
@@ -498,13 +534,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
         ]
       },
       {
-        game_id: 12004,
-        gamename: '素晴らしき日々 ～不連続存在～',
-        brandname: 'ケロQ',
-        median: 88,
-        count2: 2410,
-        sellday: '2010-03-26',
-        list_price: 6600,
+        game_id: 12004, gamename: '素晴らしき日々 ～不連続存在～', brandname: 'ケロQ', median: 88, count2: 2410, sellday: '2010-03-26', list_price: 6600, dmm: '', dlsite_id: '', dlsite_domain: 'pro', steam: '',
         sales: [
           { campaign_id: 'p1', campaign_name: 'FANZA 春セール2023', store: 'FANZA', sale_price: 2980, start_date: '2023-04-20', end_date: '2023-05-10', is_active: false },
           { campaign_id: 'p2', campaign_name: 'DLsite 周年セール2024', store: 'DLsite', sale_price: 2200, start_date: '2024-09-12', end_date: '2024-09-30', is_active: false },
@@ -513,13 +543,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
         ]
       },
       {
-        game_id: 9811,
-        gamename: '装甲悪鬼村正',
-        brandname: 'ニトロプラス',
-        median: 89,
-        count2: 2150,
-        sellday: '2009-10-30',
-        list_price: 6380,
+        game_id: 9811, gamename: '装甲悪鬼村正', brandname: 'ニトロプラス', median: 89, count2: 2150, sellday: '2009-10-30', list_price: 6380, dmm: '', dlsite_id: '', dlsite_domain: 'pro', steam: '',
         sales: [
           { campaign_id: 'p1', campaign_name: 'DLsite 夏の大型セール2023', store: 'DLsite', sale_price: 2980, start_date: '2023-07-20', end_date: '2023-08-18', is_active: false },
           { campaign_id: 'p2', campaign_name: 'DLsite 年末セール2024', store: 'DLsite', sale_price: 1980, start_date: '2024-12-10', end_date: '2025-01-08', is_active: false },
@@ -527,13 +551,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
         ]
       },
       {
-        game_id: 24510,
-        gamename: '白昼夢の青写真',
-        brandname: 'Laplacian',
-        median: 86,
-        count2: 1180,
-        sellday: '2020-09-25',
-        list_price: 8800,
+        game_id: 24510, gamename: '白昼夢の青写真', brandname: 'Laplacian', median: 86, count2: 1180, sellday: '2020-09-25', list_price: 8800, dmm: '', dlsite_id: '', dlsite_domain: 'pro', steam: '1607200',
         sales: [
           { campaign_id: 'p1', campaign_name: 'FANZA GWセール2023', store: 'FANZA', sale_price: 4400, start_date: '2023-04-28', end_date: '2023-05-12', is_active: false },
           { campaign_id: 'p2', campaign_name: 'FANZA 夏セール2024', store: 'FANZA', sale_price: 3980, start_date: '2024-08-05', end_date: '2024-08-30', is_active: false },
@@ -542,26 +560,14 @@ ORDER BY cl.start_timestamp DESC;</pre>
         ]
       },
       {
-        game_id: 19302,
-        gamename: 'CHAOS;CHILD',
-        brandname: '5pb./Nitroplus',
-        median: 85,
-        count2: 960,
-        sellday: '2016-04-28',
-        list_price: 6800,
+        game_id: 19302, gamename: 'CHAOS;CHILD', brandname: '5pb./Nitroplus', median: 85, count2: 960, sellday: '2016-04-28', list_price: 6800, dmm: '', dlsite_id: '', dlsite_domain: 'pro', steam: '',
         sales: [
           { campaign_id: 'p1', campaign_name: 'DLsite 秋セール2024', store: 'DLsite', sale_price: 3400, start_date: '2024-10-01', end_date: '2024-10-20', is_active: false },
           { campaign_id: 'c_dlsite_yearend', campaign_name: 'DLsite 年末年始ビッグセール2026', store: 'DLsite', sale_price: 2040, start_date: '2026-12-10', end_date: '2027-01-08', is_active: true }
         ]
       },
       {
-        game_id: 3420,
-        gamename: 'CLANNAD',
-        brandname: 'Key',
-        median: 87,
-        count2: 2630,
-        sellday: '2004-04-28',
-        list_price: 4950,
+        game_id: 3420, gamename: 'CLANNAD', brandname: 'Key', median: 87, count2: 2630, sellday: '2004-04-28', list_price: 4950, dmm: '', dlsite_id: '', dlsite_domain: 'pro', steam: '',
         sales: [
           { campaign_id: 'p1', campaign_name: 'FANZA 1,500円セール2023', store: 'FANZA', sale_price: 1500, start_date: '2023-12-05', end_date: '2024-01-10', is_active: false },
           { campaign_id: 'p2', campaign_name: 'FANZA 夏セール2025', store: 'FANZA', sale_price: 1980, start_date: '2025-08-01', end_date: '2025-08-25', is_active: false },
@@ -570,66 +576,36 @@ ORDER BY cl.start_timestamp DESC;</pre>
         ]
       },
       {
-        game_id: 14122,
-        gamename: 'ファタモルガーナの館',
-        brandname: 'Novectacle',
-        median: 84,
-        count2: 810,
-        sellday: '2012-12-31',
-        list_price: 3960,
+        game_id: 14122, gamename: 'ファタモルガーナの館', brandname: 'Novectacle', median: 84, count2: 810, sellday: '2012-12-31', list_price: 3960, dmm: '', dlsite_id: '', dlsite_domain: 'pro', steam: '',
         sales: [
           { campaign_id: 'c_fanza_winter_1500', campaign_name: 'FANZA 1,500円セール【ウィンターセール2026】', store: 'FANZA', sale_price: 1500, start_date: '2026-12-01', end_date: '2027-01-13', is_active: true }
         ]
       },
       {
-        game_id: 4120,
-        gamename: 'Never7 -the end of infinity-',
-        brandname: 'KID',
-        median: 76,
-        count2: 430,
-        sellday: '2000-03-23',
-        list_price: 2200,
+        game_id: 4120, gamename: 'Never7 -the end of infinity-', brandname: 'KID', median: 76, count2: 430, sellday: '2000-03-23', list_price: 2200, dmm: '', dlsite_id: '', dlsite_domain: 'pro', steam: '',
         sales: [
           { campaign_id: 'p1', campaign_name: 'FANZA ワンコイン2023', store: 'FANZA', sale_price: 500, start_date: '2023-06-10', end_date: '2023-06-30', is_active: false },
           { campaign_id: 'c_fanza_winter_500', campaign_name: 'FANZA 500円セール【ウィンターセール2026】', store: 'FANZA', sale_price: 500, start_date: '2026-12-01', end_date: '2027-01-13', is_active: true }
         ]
       },
       {
-        game_id: 2219,
-        gamename: '夏夢夜話',
-        brandname: 'KID',
-        median: 78,
-        count2: 390,
-        sellday: '2003-12-11',
-        list_price: 3300,
+        game_id: 2219, gamename: '夏夢夜話', brandname: 'KID', median: 78, count2: 390, sellday: '2003-12-11', list_price: 3300, dmm: '', dlsite_id: '', dlsite_domain: 'pro', steam: '',
         sales: [
           { campaign_id: 'p1', campaign_name: 'FANZA 秋セール2024', store: 'FANZA', sale_price: 980, start_date: '2024-09-15', end_date: '2024-10-05', is_active: false },
           { campaign_id: 'c_fanza_winter_500', campaign_name: 'FANZA 500円セール【ウィンターセール2026】', store: 'FANZA', sale_price: 500, start_date: '2026-12-01', end_date: '2027-01-13', is_active: true }
         ]
       },
       {
-        game_id: 16200,
-        gamename: 'サノバウィッチ',
-        brandname: 'ゆずソフト',
-        median: 79,
-        count2: 1920,
-        sellday: '2015-02-27',
-        list_price: 7480,
+        game_id: 16200, gamename: 'サノバウィッチ', brandname: 'ゆずソフト', median: 79, count2: 1920, sellday: '2015-02-27', list_price: 7480, dmm: '', dlsite_id: '', dlsite_domain: 'pro', steam: '',
         sales: [
           { campaign_id: 'p1', campaign_name: 'FANZA 夏セール2024', store: 'FANZA', sale_price: 2980, start_date: '2024-08-01', end_date: '2024-08-26', is_active: false },
           { campaign_id: 'p2', campaign_name: 'FANZA 冬セール2025', store: 'FANZA', sale_price: 2480, start_date: '2025-12-01', end_date: '2026-01-12', is_active: false },
           { campaign_id: 'p3', campaign_name: 'FANZA 夏セール2026', store: 'FANZA', sale_price: 2480, start_date: '2026-08-01', end_date: '2026-08-25', is_active: false },
-          { campaign_id: 'c_fanza_winter_1500', campaign_name: 'FANZA 1,500円セール【ウィンターセール2026】', store: 'FANZA', sale_price: 1500, start_date: '2026-12-01', end_date: '2027-01-13', is_active: true }
+          { campaign_id: 'c_fanza_bundle_3', campaign_name: '【まとめ買い】3本選んで3,000円セール', store: 'FANZA', sale_price: 1000, is_bundle: true, bundle_note: '3本で¥3,000', start_date: '2026-12-08', end_date: '2027-01-05', is_active: true }
         ]
       },
       {
-        game_id: 13840,
-        gamename: 'ワールドエンドエコノミカ',
-        brandname: 'Spicy Tails',
-        median: 77,
-        count2: 520,
-        sellday: '2013-07-12',
-        list_price: 2640,
+        game_id: 13840, gamename: 'ワールドエンドエコノミカ', brandname: 'Spicy Tails', median: 77, count2: 520, sellday: '2013-07-12', list_price: 2640, dmm: '', dlsite_id: '', dlsite_domain: 'pro', steam: '',
         sales: [
           { campaign_id: 'p1', campaign_name: 'DLsite 周年2024', store: 'DLsite', sale_price: 1320, start_date: '2024-03-10', end_date: '2024-03-31', is_active: false },
           { campaign_id: 'p2', campaign_name: 'DLsite 夏セール2026', store: 'DLsite', sale_price: 980, start_date: '2026-07-22', end_date: '2026-08-18', is_active: false },
@@ -637,13 +613,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
         ]
       },
       {
-        game_id: 10912,
-        gamename: 'マブラヴ オルタネイティヴ',
-        brandname: 'age',
-        median: 88,
-        count2: 2710,
-        sellday: '2006-02-24',
-        list_price: 7150,
+        game_id: 10912, gamename: 'マブラヴ オルタネイティヴ', brandname: 'age', median: 88, count2: 2710, sellday: '2006-02-24', list_price: 7150, dmm: '', dlsite_id: '', dlsite_domain: 'pro', steam: '',
         sales: [
           { campaign_id: 'p1', campaign_name: 'FANZA 冬セール2023', store: 'FANZA', sale_price: 2145, start_date: '2023-12-05', end_date: '2024-01-10', is_active: false },
           { campaign_id: 'p2', campaign_name: 'FANZA 名作特集2025', store: 'FANZA', sale_price: 1500, start_date: '2025-11-10', end_date: '2025-11-30', is_active: false },
@@ -651,13 +621,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
         ]
       },
       {
-        game_id: 15022,
-        gamename: 'CROSS†CHANNEL',
-        brandname: 'FlyingShine',
-        median: 83,
-        count2: 1850,
-        sellday: '2003-09-26',
-        list_price: 4180,
+        game_id: 15022, gamename: 'CROSS†CHANNEL', brandname: 'FlyingShine', median: 83, count2: 1850, sellday: '2003-09-26', list_price: 4180, dmm: '', dlsite_id: '', dlsite_domain: 'pro', steam: '',
         sales: [
           { campaign_id: 'p1', campaign_name: 'FANZA 500円セール2024', store: 'FANZA', sale_price: 500, start_date: '2024-05-01', end_date: '2024-05-20', is_active: false },
           { campaign_id: 'p2', campaign_name: 'FANZA 秋セール2025', store: 'FANZA', sale_price: 980, start_date: '2025-10-01', end_date: '2025-10-20', is_active: false },
@@ -665,13 +629,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
         ]
       },
       {
-        game_id: 17580,
-        gamename: 'STEINS;GATE',
-        brandname: '5pb./Nitroplus',
-        median: 86,
-        count2: 1640,
-        sellday: '2010-08-26',
-        list_price: 6380,
+        game_id: 17580, gamename: 'STEINS;GATE', brandname: '5pb./Nitroplus', median: 86, count2: 1640, sellday: '2010-08-26', list_price: 6380, dmm: '', dlsite_id: '', dlsite_domain: 'pro', steam: '',
         sales: [
           { campaign_id: 'p1', campaign_name: 'DLsite 周年セール2024', store: 'DLsite', sale_price: 2552, start_date: '2024-11-01', end_date: '2024-11-25', is_active: false },
           { campaign_id: 'p2', campaign_name: 'FANZA 夏セール2025', store: 'FANZA', sale_price: 1980, start_date: '2025-08-05', end_date: '2025-08-28', is_active: false }
@@ -679,14 +637,14 @@ ORDER BY cl.start_timestamp DESC;</pre>
       }
     ];
 
-    // App State
     const state = {
       activeTab: 'sales',
-      isDemoData: false,
-      campaigns: [],
-      games: [],
+      isDemoData: true,
+      campaigns: structuredClone(SAMPLE_CAMPAIGNS),
+      games: structuredClone(SAMPLE_GAMES),
       selectedCampaignId: 'ALL',
       selectedCampaignIds: new Set(),
+      filtersExpanded: true,
       filters: {
         lowestOnly: false,
         newLowestOnly: false,
@@ -705,7 +663,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
       displayLimit: 60,
       _campaignStatsCache: null,
       _campaignStatsKey: '',
-      selectedGameId: null,
+      selectedGameId: SAMPLE_GAMES[0].game_id,
       wishlist: loadWishlist(),
       accountUid: loadUid(),
       playedMap: loadPlayedMap(),
@@ -715,17 +673,11 @@ ORDER BY cl.start_timestamp DESC;</pre>
     };
 
     function loadUid() {
-      try {
-        return localStorage.getItem(STORAGE_KEY_UID) || '';
-      } catch (e) { return ''; }
+      try { return localStorage.getItem(STORAGE_KEY_UID) || ''; } catch (e) { return ''; }
     }
-
     function saveUid() {
-      try {
-        localStorage.setItem(STORAGE_KEY_UID, state.accountUid || '');
-      } catch (e) { /* ignore */ }
+      try { localStorage.setItem(STORAGE_KEY_UID, state.accountUid || ''); } catch (e) { /* ignore */ }
     }
-
     function loadPlayedMap() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY_PLAYED);
@@ -733,77 +685,52 @@ ORDER BY cl.start_timestamp DESC;</pre>
       } catch (e) { /* ignore */ }
       return { ...DEMO_PLAYED_MAP };
     }
-
     function savePlayedMap() {
-      try {
-        localStorage.setItem(STORAGE_KEY_PLAYED, JSON.stringify(state.playedMap));
-      } catch (e) { /* ignore */ }
+      try { localStorage.setItem(STORAGE_KEY_PLAYED, JSON.stringify(state.playedMap)); } catch (e) { /* ignore */ }
     }
-
     function isPlayedGame(gameId) {
       return Boolean(state.playedMap && state.playedMap[gameId]);
+    }
+    function loadWishlist() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_WISHLIST);
+        if (raw) return new Set(JSON.parse(raw).map(Number));
+      } catch (e) { /* ignore */ }
+      return new Set([11462, 12004, 24510]);
+    }
+    function saveWishlist() {
+      try { localStorage.setItem(STORAGE_KEY_WISHLIST, JSON.stringify([...state.wishlist])); } catch (e) { /* ignore */ }
     }
 
     function getPlayedSqlText() {
       const uid = (state.accountUid || '').trim().replace(/'/g, "''") || 'あなたのアカウント名';
-      return `SELECT
-  ur.game AS game_id,
-  gl.gamename,
-  ur.tokuten,
-  CASE WHEN ur.play THEN 'true' ELSE 'false' END AS is_played
-FROM userreview ur
-INNER JOIN gamelist gl ON gl.id = ur.game
-WHERE ur.uid = '${uid}'
-  AND (ur.play = true OR ur.tokuten IS NOT NULL)
-ORDER BY ur.game;`;
+      return `SELECT\n  ur.game AS game_id,\n  gl.gamename,\n  ur.tokuten,\n  CASE WHEN ur.play THEN 'true' ELSE 'false' END AS is_played\nFROM userreview ur\nINNER JOIN gamelist gl ON gl.id = ur.game\nWHERE ur.uid = '${uid}'\n  AND (ur.play = true OR ur.tokuten IS NOT NULL)\nORDER BY ur.game;`;
     }
 
     function updatePlayedSqlView() {
       const pre = document.getElementById('sql-played');
       if (pre) pre.textContent = getPlayedSqlText();
       const input = document.getElementById('uid-input');
-      if (input && document.activeElement !== input) {
-        input.value = state.accountUid;
-      }
+      if (input && document.activeElement !== input) input.value = state.accountUid;
       const badge = document.getElementById('uid-status-badge');
       if (badge) {
         const count = Object.keys(state.playedMap || {}).length;
         if (state.accountUid) {
-          badge.innerHTML = `<span class="inline-flex items-center gap-1 rounded-md bg-teal-500/15 px-2 py-0.5 text-teal-300">${escapeHtml(state.accountUid)}: プレイ済み ${count}本${state.playedIsDemo ? '（デモ）' : ''}</span>`;
+          badge.innerHTML = `<span class="tag tag-played">${escapeHtml(state.accountUid)}: ${count}本${state.playedIsDemo ? '（デモ）' : ''}</span>`;
         } else if (count > 0) {
-          badge.innerHTML = `<span class="text-slate-400">プレイ済み登録: ${count}本${state.playedIsDemo ? '（デモ）' : ''}</span>`;
+          badge.textContent = `登録済: ${count}本${state.playedIsDemo ? '（デモ）' : ''}`;
         } else {
           badge.textContent = '未設定';
         }
       }
     }
 
-    function loadWishlist() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY_WISHLIST);
-        if (raw) return new Set(JSON.parse(raw).map(Number));
-      } catch (e) { /* ignore storage errors */ }
-      return new Set();
-    }
-
-    function saveWishlist() {
-      try {
-        localStorage.setItem(STORAGE_KEY_WISHLIST, JSON.stringify([...state.wishlist]));
-      } catch (e) { /* ignore storage errors */ }
-    }
-
-    function daysBetween(startStr, endStr) {
-      if (!startStr || !endStr) return null;
-      const d1 = new Date(startStr + 'T00:00:00');
-      const d2 = new Date(endStr + 'T00:00:00');
-      if (isNaN(d1) || isNaN(d2)) return null;
-      return Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
-    }
-
     function safeHttpUrl(u) {
       return (u && /^https?:\/\//i.test(String(u))) ? String(u) : '';
     }
-
+    function getGamePageUrl(gameId) {
+      return `https://erogamescape.org/~ap2/ero/toukei_kaiseki/game.php?game=${encodeURIComponent(gameId)}`;
+    }
     function getStorePurchaseUrl(game, targetSale) {
       if (targetSale && safeHttpUrl(targetSale.sale_url)) return { label: '購入', url: safeHttpUrl(targetSale.sale_url) };
       const st = String(targetSale?.store || '').toLowerCase();
@@ -819,8 +746,30 @@ ORDER BY ur.game;`;
       return null;
     }
 
-    function getGamePageUrl(gameId) {
-      return `https://erogamescape.org/~ap2/ero/toukei_kaiseki/game.php?game=${encodeURIComponent(gameId)}`;
+    function detectBundleInfo(campaignName, rawPrice) {
+      const name = String(campaignName || '');
+      const m = name.match(/(\d+)\s*本\s*(?:選んで|で|まとめ買い|セット)?\s*([\d,]+)\s*円/);
+      if (m) {
+        const cnt = Number(m[1]);
+        const total = Number(m[2].replace(/,/g, ''));
+        if (cnt >= 2 && total > 0) {
+          return { is_bundle: true, bundle_count: cnt, unit_price: Math.round(total / cnt), bundle_note: `${cnt}本で¥${total.toLocaleString('ja-JP')}` };
+        }
+      }
+      if (/まとめ買い|選んで|セット割引|パック/.test(name)) {
+        const mc = name.match(/(\d+)\s*本/);
+        const cnt = mc ? Number(mc[1]) : 1;
+        return { is_bundle: true, bundle_count: cnt, unit_price: rawPrice, bundle_note: cnt >= 2 ? `${cnt}本まとめ買い` : 'まとめ買い' };
+      }
+      return { is_bundle: false, bundle_count: 1, unit_price: rawPrice, bundle_note: '' };
+    }
+
+    function daysBetween(startStr, endStr) {
+      if (!startStr || !endStr) return null;
+      const d1 = new Date(startStr + 'T00:00:00');
+      const d2 = new Date(endStr + 'T00:00:00');
+      if (isNaN(d1) || isNaN(d2)) return null;
+      return Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
     }
 
     function formatPrice(val) {
@@ -845,36 +794,14 @@ ORDER BY ur.game;`;
 
     function escapeHtml(str) {
       return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
-    // まとめ買い判定 & 1本あたり価格換算
-    function detectBundleInfo(campaignName, rawPrice) {
-      const name = String(campaignName || '');
-      const m = name.match(/(\d+)\s*本\s*(?:選んで|で|まとめ買い|セット)?\s*([\d,]+)\s*円/);
-      if (m) {
-        const cnt = Number(m[1]);
-        const total = Number(m[2].replace(/,/g, ''));
-        if (cnt >= 2 && total > 0) {
-          return { is_bundle: true, bundle_count: cnt, unit_price: Math.round(total / cnt), bundle_note: `${cnt}本で¥${total.toLocaleString('ja-JP')}` };
-        }
-      }
-      const isBundleKw = /まとめ買い|選んで|セット割引|パック/.test(name);
-      if (isBundleKw) {
-        const mCnt = name.match(/(\d+)\s*本/);
-        const cnt = mCnt ? Number(mCnt[1]) : 1;
-        return { is_bundle: true, bundle_count: cnt, unit_price: rawPrice, bundle_note: cnt >= 2 ? `${cnt}本まとめ買い` : 'まとめ買い' };
-      }
-      return { is_bundle: false, bundle_count: 1, unit_price: rawPrice, bundle_note: '' };
-    }
-
-    // Core analytics engine
     function computeGameAnalytics(game, specificCampaignId = null) {
-      const sorted = [...(game.sales || [])].filter(x => state.filters.includeBundles || !x.is_bundle).sort((a, b) => (a.start_date || '').localeCompare(b.start_date || ''));
+      const sorted = [...(game.sales || [])]
+        .filter(x => state.filters.includeBundles || !x.is_bundle)
+        .sort((a, b) => (a.start_date || '').localeCompare(b.start_date || ''));
       const activeSales = sorted.filter(s => s.is_active);
 
       let targetSale = null;
@@ -891,7 +818,6 @@ ORDER BY ur.game;`;
         ? sorted.reduce((min, s) => s.sale_price < min.sale_price ? s : min, sorted[0])
         : null;
 
-      // Determine comparison baseline for targetSale (or latest sale if not currently active)
       const focusSale = targetSale || (sorted.length > 0 ? sorted[sorted.length - 1] : null);
       const focusIndex = focusSale ? sorted.indexOf(focusSale) : -1;
       const priorSales = focusIndex > 0 ? sorted.slice(0, focusIndex) : [];
@@ -914,7 +840,6 @@ ORDER BY ur.game;`;
         ? Math.max(0, Math.round((1 - focusSale.sale_price / game.list_price) * 100))
         : 0;
 
-      // Enrich history rows with per-sale interval & running-min status
       let runningMin = Infinity;
       const enrichedHistory = sorted.map((s, idx) => {
         const prev = idx > 0 ? sorted[idx - 1] : null;
@@ -925,56 +850,36 @@ ORDER BY ur.game;`;
         if (s.sale_price < runningMin) runningMin = s.sale_price;
         const rowDiscount = game.list_price > 0 ? Math.max(0, Math.round((1 - s.sale_price / game.list_price) * 100)) : 0;
         return {
-          ...s,
-          intervalDays,
-          rowIsFirst,
-          rowIsNewLow,
-          rowIsLowTie,
+          ...s, intervalDays, rowIsFirst, rowIsNewLow, rowIsLowTie,
           rowIsGlobalMin: Boolean(allTimeMinSale && s.sale_price === allTimeMinSale.sale_price),
           rowDiscount
         };
       });
 
-      return {
-        game,
-        sorted,
-        activeSales,
-        targetSale,
-        focusSale,
-        prevSale,
-        prevMinSale,
-        allTimeMinSale,
-        isFirstSale,
-        isNewLowest,
-        isLowest,
-        isLowestTie,
-        daysSinceLastSale,
-        discountRate,
-        enrichedHistory
-      };
+      return { game, sorted, activeSales, targetSale, focusSale, prevSale, prevMinSale, allTimeMinSale, isFirstSale, isNewLowest, isLowest, isLowestTie, daysSinceLastSale, discountRate, enrichedHistory };
     }
 
     function getBadgesHtml(a, staleDays = 365) {
       const badges = [];
       if (a.isNewLowest) {
-        badges.push('<span class="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-amber-300">✨ 最安値更新</span>');
+        badges.push('<span class="tag tag-newlow">最安値更新</span>');
       } else if (a.isFirstSale) {
-        badges.push('<span class="inline-flex items-center gap-1 rounded-full border border-fuchsia-500/40 bg-fuchsia-500/20 px-2 py-0.5 text-[11px] font-semibold text-fuchsia-300">★ 初セール</span>');
+        badges.push('<span class="tag tag-first">初セール</span>');
       } else if (a.isLowestTie) {
-        badges.push('<span class="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">最安値タイ</span>');
+        badges.push('<span class="tag tag-low">最安値タイ</span>');
       }
       if (a.daysSinceLastSale !== null && a.daysSinceLastSale >= staleDays && a.targetSale) {
         const years = Math.floor(a.daysSinceLastSale / 365);
         const label = years >= 1 ? `${years}年以上ぶり` : `${a.daysSinceLastSale}日ぶり`;
-        badges.push(`<span class="inline-flex items-center gap-1 rounded-full border border-sky-500/40 bg-sky-500/20 px-2 py-0.5 text-[11px] font-semibold text-sky-300">⏱ ${label}</span>`);
+        badges.push(`<span class="tag tag-stale">${label}</span>`);
+      }
+      if (a.targetSale && a.targetSale.is_bundle) {
+        badges.push(`<span class="tag tag-bundle">${escapeHtml(a.targetSale.bundle_note || 'まとめ買い')}</span>`);
       }
       if (isPlayedGame(a.game.game_id)) {
         const info = state.playedMap[a.game.game_id];
-        const scoreTxt = (info && info.tokuten !== null && info.tokuten !== undefined && info.tokuten !== '') ? ` (${info.tokuten}点)` : '';
-        badges.push(`<span class="inline-flex items-center gap-1 rounded-full border border-teal-500/40 bg-teal-500/15 px-2 py-0.5 text-[11px] font-semibold text-teal-300">✓ プレイ済${escapeHtml(scoreTxt)}</span>`);
-      }
-      if (a.targetSale && a.targetSale.is_bundle) {
-        badges.push(`<span class="inline-flex items-center gap-1 rounded-full border border-purple-500/40 bg-purple-500/15 px-2 py-0.5 text-[11px] font-semibold text-purple-300">📦 ${escapeHtml(a.targetSale.bundle_note || 'まとめ買い')}</span>`);
+        const scoreTxt = (info && info.tokuten !== null && info.tokuten !== undefined && info.tokuten !== '') ? ` ${info.tokuten}` : '';
+        badges.push(`<span class="tag tag-played">プレイ済${escapeHtml(scoreTxt)}</span>`);
       }
       return badges.join('');
     }
@@ -1005,18 +910,12 @@ ORDER BY ur.game;`;
 
       rows.sort((a, b) => {
         switch (state.sortBy) {
-          case 'stale_desc':
-            return (b.daysSinceLastSale ?? -1) - (a.daysSinceLastSale ?? -1);
-          case 'median_desc':
-            return (b.game.median ?? 0) - (a.game.median ?? 0);
-          case 'count_desc':
-            return (b.game.count2 ?? 0) - (a.game.count2 ?? 0);
-          case 'discount_desc':
-            return b.discountRate - a.discountRate;
-          case 'price_asc':
-            return a.targetSale.sale_price - b.targetSale.sale_price;
-          case 'name_asc':
-            return a.game.gamename.localeCompare(b.game.gamename, 'ja');
+          case 'stale_desc': return (b.daysSinceLastSale ?? -1) - (a.daysSinceLastSale ?? -1);
+          case 'median_desc': return (b.game.median ?? 0) - (a.game.median ?? 0);
+          case 'count_desc': return (b.game.count2 ?? 0) - (a.game.count2 ?? 0);
+          case 'discount_desc': return b.discountRate - a.discountRate;
+          case 'price_asc': return a.targetSale.sale_price - b.targetSale.sale_price;
+          case 'name_asc': return a.game.gamename.localeCompare(b.game.gamename, 'ja');
           case 'priority':
           default: {
             const score = x => (x.isNewLowest ? 100 : 0) + (x.isLowest ? 40 : 0) + (x.isFirstSale ? 30 : 0) + ((x.daysSinceLastSale ?? 0) >= f.staleDaysThreshold ? 25 : 0) + (x.game.median ?? 0) * 0.1;
@@ -1030,20 +929,19 @@ ORDER BY ur.game;`;
 
     function showToast(msg, type = 'info') {
       const container = document.getElementById('toast-container');
-      const colors = {
-        info: 'border-indigo-500/40 bg-slate-900 text-indigo-100',
-        success: 'border-emerald-500/40 bg-slate-900 text-emerald-200',
-        error: 'border-rose-500/40 bg-slate-900 text-rose-200'
+      const cls = {
+        info: 'border-[#3b82f6] bg-[#1a2233] text-[#dbeafe]',
+        success: 'border-[#16a34a] bg-[#13291e] text-[#bbf7d0]',
+        error: 'border-[#e11d48] bg-[#30161c] text-[#fecdd3]'
       };
       const el = document.createElement('div');
-      el.className = `pointer-events-auto rounded-xl border px-4 py-2.5 text-xs font-medium shadow-xl transition-all duration-300 ${colors[type] || colors.info}`;
+      el.className = `pointer-events-auto border px-3.5 py-2 text-[12px] font-medium rounded-[3px] shadow-lg transition-all duration-300 ${cls[type] || cls.info}`;
       el.textContent = msg;
       container.appendChild(el);
       setTimeout(() => {
         el.style.opacity = '0';
-        el.style.transform = 'translateY(8px)';
-        setTimeout(() => el.remove(), 300);
-      }, 2800);
+        setTimeout(() => el.remove(), 250);
+      }, 2500);
     }
 
     function copyText(text, successMsg = 'コピーしました') {
@@ -1053,7 +951,6 @@ ORDER BY ur.game;`;
         fallbackCopy(text, successMsg);
       }
     }
-
     function fallbackCopy(text, successMsg) {
       const ta = document.createElement('textarea');
       ta.value = text;
@@ -1061,24 +958,14 @@ ORDER BY ur.game;`;
       ta.style.left = '-9999px';
       document.body.appendChild(ta);
       ta.select();
-      try {
-        document.execCommand('copy');
-        showToast(successMsg, 'success');
-      } catch (e) {
-        showToast('コピーに失敗しました', 'error');
-      }
+      try { document.execCommand('copy'); showToast(successMsg, 'success'); }
+      catch (e) { showToast('コピーに失敗しました', 'error'); }
       ta.remove();
     }
 
-    // Render: Navigation Tabs
     function renderTabs() {
       document.querySelectorAll('.nav-tab').forEach(btn => {
-        const isActive = btn.dataset.tab === state.activeTab;
-        btn.className = `nav-tab flex items-center gap-1.5 rounded-lg px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium transition whitespace-nowrap ${
-          isActive
-            ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25'
-            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/70'
-        }`;
+        btn.classList.toggle('active', btn.dataset.tab === state.activeTab);
       });
       document.getElementById('view-sales').classList.toggle('hidden', state.activeTab !== 'sales');
       document.getElementById('view-history').classList.toggle('hidden', state.activeTab !== 'history');
@@ -1088,33 +975,24 @@ ORDER BY ur.game;`;
       const banner = document.getElementById('demo-banner');
       if (state.isDemoData) {
         badge.textContent = 'サンプルデータ';
-        badge.className = 'hidden sm:inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-300';
+        badge.className = 'tag tag-newlow';
         banner.classList.remove('hidden');
       } else {
-        badge.textContent = '取込データ適用中';
-        badge.className = 'hidden sm:inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300';
+        badge.textContent = '取込データ';
+        badge.className = 'tag tag-low';
         banner.classList.add('hidden');
       }
     }
 
-    // Render: Campaign Selector Cards (Compact Multi-Select Scroll List)
     function renderCampaignCards() {
       const container = document.getElementById('campaign-cards');
       const label = document.getElementById('selected-campaigns-label');
       const sel = state.selectedCampaignIds;
 
-      if (label) {
-        label.textContent = sel.size === 0
-          ? `すべての開催中セールを表示中（全${state.campaigns.length}件 / 複数チェックで絞り込み可）`
-          : `${sel.size}件のセールを選択中（複数選択）`;
-      }
-
       const cacheKey = `${state.games.length}_${state.campaigns.length}_${state.filters.includeBundles}`;
       if (!state._campaignStatsCache || state._campaignStatsKey !== cacheKey) {
         const statsMap = new Map();
-        for (const c of state.campaigns) {
-          statsMap.set(c.campaign_id, { count: 0, newLow: 0 });
-        }
+        for (const c of state.campaigns) statsMap.set(c.campaign_id, { count: 0, newLow: 0 });
         for (const g of state.games) {
           const aAll = computeGameAnalytics(g, 'ALL');
           if (!aAll.activeSales || aAll.activeSales.length === 0) continue;
@@ -1134,29 +1012,32 @@ ORDER BY ur.game;`;
         }).sort((a, b) => b.count - a.count);
         state._campaignStatsKey = cacheKey;
       }
-      const items = state._campaignStatsCache;
 
-      container.innerHTML = items.map(c => {
+      if (label) {
+        label.textContent = sel.size === 0
+          ? `全${state.campaigns.length}件表示中`
+          : `${sel.size}件を選択中`;
+      }
+
+      container.innerHTML = state._campaignStatsCache.map(c => {
         const checked = sel.has(c.campaign_id);
         return `
           <button type="button" data-campaign-id="${escapeHtml(c.campaign_id)}"
-            class="campaign-card w-full text-left flex items-center gap-2.5 rounded-xl border px-3 py-2 transition ${
-              checked
-                ? 'border-indigo-500 bg-indigo-500/20 text-white'
-                : 'border-slate-800 bg-slate-900/70 text-slate-200 hover:border-slate-600 hover:bg-slate-800/70'
+            class="campaign-card w-full text-left flex items-center gap-2 px-2.5 py-2 transition ${
+              checked ? 'bg-[#1d304d] text-white' : 'bg-[#1e222b] text-[#d6dce6] hover:bg-[#252b36]'
             }">
-            <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] font-bold ${
-              checked ? 'border-indigo-400 bg-indigo-500 text-white' : 'border-slate-600 bg-slate-950 text-transparent'
+            <span class="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[2px] border text-[10px] font-bold ${
+              checked ? 'border-[#60a5fa] bg-[#2563eb] text-white' : 'border-[#4b5568] bg-[#13161c] text-transparent'
             }">✓</span>
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 min-w-0">
-                <span class="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">${escapeHtml(c.store)}</span>
-                <span class="truncate text-xs font-semibold">${escapeHtml(c.campaign_name)}</span>
+                <span class="tag tag-muted shrink-0">${escapeHtml(c.store)}</span>
+                <span class="truncate text-[12px] font-semibold">${escapeHtml(c.campaign_name)}</span>
               </div>
-              <div class="flex items-center gap-2.5 text-[10px] text-slate-400 mt-0.5">
-                <span>〜 ${escapeHtml(c.end_date || '—')}</span>
-                <span>対象 <strong class="text-slate-200">${c.count}</strong>本</span>
-                <span class="text-amber-300 font-medium">最安更新 ${c.newLow}本</span>
+              <div class="flex items-center gap-2.5 text-[10.5px] text-[#8d97a8] mt-0.5 num">
+                <span>〜${escapeHtml(c.end_date || '—')}</span>
+                <span>${c.count}本</span>
+                <span class="text-[#fbbf24]">更新${c.newLow}</span>
               </div>
             </div>
           </button>
@@ -1166,18 +1047,14 @@ ORDER BY ur.game;`;
       container.querySelectorAll('.campaign-card').forEach(btn => {
         btn.addEventListener('click', () => {
           const cid = btn.dataset.campaignId;
-          if (state.selectedCampaignIds.has(cid)) {
-            state.selectedCampaignIds.delete(cid);
-          } else {
-            state.selectedCampaignIds.add(cid);
-          }
+          if (state.selectedCampaignIds.has(cid)) state.selectedCampaignIds.delete(cid);
+          else state.selectedCampaignIds.add(cid);
           state.displayLimit = 60;
           renderSalesView();
         });
       });
     }
 
-    // Render: Sales KPI Bar
     function renderSalesKpis(rows) {
       const container = document.getElementById('sales-kpi-bar');
       const newLowestCount = rows.filter(r => r.isNewLowest).length;
@@ -1185,89 +1062,87 @@ ORDER BY ur.game;`;
       const staleCount = rows.filter(r => r.daysSinceLastSale !== null && r.daysSinceLastSale >= state.filters.staleDaysThreshold).length;
       const topMedian = rows.length > 0 ? Math.max(...rows.map(r => r.game.median || 0)) : 0;
 
-      const kpis = [
-        { label: '該当作品数', value: `${rows.length}本`, accent: 'text-white', icon: 'layers', sub: '現在の条件に一致' },
-        { label: '最安値更新', value: `${newLowestCount}本`, accent: 'text-amber-300', icon: 'sparkles', sub: '過去最安を更新' },
-        { label: '最安値（タイ含む）', value: `${lowestCount}本`, accent: 'text-emerald-300', icon: 'award', sub: '初セール含む' },
-        { label: `${state.filters.staleDaysThreshold >= 365 ? Math.floor(state.filters.staleDaysThreshold/365)+'年以上ぶり' : state.filters.staleDaysThreshold+'日以上ぶり'}`, value: `${staleCount}本`, accent: 'text-sky-300', icon: 'clock', sub: '前回セール比' },
-        { label: '最高中央値', value: rows.length > 0 ? `${topMedian}` : '—', accent: 'text-indigo-300', icon: 'bar-chart-2', sub: '該当作品内' }
+      const items = [
+        { label: '該当', val: rows.length, cls: 'text-white' },
+        { label: '最安更新', val: newLowestCount, cls: 'text-[#fbbf24]' },
+        { label: '最安値', val: lowestCount, cls: 'text-[#4ade80]' },
+        { label: state.filters.staleDaysThreshold >= 365 ? `${Math.floor(state.filters.staleDaysThreshold/365)}年+ぶり` : `${state.filters.staleDaysThreshold}日+ぶり`, val: staleCount, cls: 'text-[#60a5fa]' },
+        { label: '最高中央値', val: rows.length > 0 ? topMedian : '—', cls: 'text-[#e6eaf0]' }
       ];
-
-      container.innerHTML = kpis.map(k => `
-        <div class="rounded-2xl border border-slate-700/60 bg-slate-800/55 px-4 py-3.5 shadow-sm">
-          <div class="flex items-center justify-between text-[11px] text-slate-400">
-            <span>${escapeHtml(k.label)}</span>
-            <i data-lucide="${k.icon}" class="h-3.5 w-3.5 text-slate-500"></i>
-          </div>
-          <div class="mt-1 text-xl font-bold tracking-tight ${k.accent}">${escapeHtml(k.value)}</div>
-          <div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(k.sub)}</div>
+      container.innerHTML = items.map(i => `
+        <div class="px-3 py-1.5 flex items-baseline gap-1.5 text-[11px]">
+          <span class="text-[#8d97a8]">${escapeHtml(i.label)}</span>
+          <strong class="text-[13px] num ${i.cls}">${escapeHtml(i.val)}</strong>
         </div>
       `).join('');
     }
 
-    // Render: Filter chip states
     function renderFilterControls() {
+      const activeStyles = {
+        newLowestOnly: 'active-amber',
+        lowestOnly: 'active-green',
+        staleOnly: 'active-sky',
+        firstSaleOnly: 'active-violet',
+        wishlistOnly: 'active',
+        excludePlayed: 'active-teal'
+      };
       document.querySelectorAll('.filter-chip').forEach(btn => {
         const key = btn.dataset.filter;
         const active = Boolean(state.filters[key]);
-        const activeStyles = {
-          newLowestOnly: 'border-amber-500/60 bg-amber-500/20 text-amber-200',
-          lowestOnly: 'border-emerald-500/60 bg-emerald-500/20 text-emerald-200',
-          staleOnly: 'border-sky-500/60 bg-sky-500/20 text-sky-200',
-          firstSaleOnly: 'border-fuchsia-500/60 bg-fuchsia-500/20 text-fuchsia-200',
-          wishlistOnly: 'border-indigo-500/60 bg-indigo-500/20 text-indigo-200',
-          excludePlayed: 'border-teal-500/60 bg-teal-500/20 text-teal-200'
-        };
-        btn.className = `filter-chip inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-          active ? activeStyles[key] : 'border-slate-700 bg-slate-900/80 text-slate-300 hover:border-slate-500 hover:text-white'
-        }`;
+        btn.className = `filter-chip chip-btn ${active ? activeStyles[key] : ''}`;
       });
 
       const d = state.filters.staleDaysThreshold;
-      const staleLabel = d === 180 ? '半年以上ぶり' : d === 365 ? '1年以上ぶり' : d === 540 ? '1.5年以上ぶり' : '2年以上ぶり';
-      document.getElementById('stale-chip-label').textContent = staleLabel;
+      document.getElementById('stale-chip-label').textContent = d === 180 ? '半年以上ぶり' : d === 365 ? '1年以上ぶり' : d === 540 ? '1.5年以上ぶり' : '2年以上ぶり';
+
       const playedCount = Object.keys(state.playedMap || {}).length;
-      const exLbl = document.getElementById('exclude-played-label');
-      if (exLbl) {
-        exLbl.textContent = state.filters.excludePlayed ? `プレイ済みを除外中 (${playedCount})` : `プレイ済みを除く (${playedCount})`;
-      }
+      document.getElementById('exclude-played-label').textContent = state.filters.excludePlayed ? `プレイ済除外 (${playedCount})` : `プレイ済みを除く (${playedCount})`;
+
       const bBtn = document.getElementById('toggle-bundle-btn');
       const bLbl = document.getElementById('toggle-bundle-label');
       if (bBtn && bLbl) {
         const inc = state.filters.includeBundles;
         bLbl.textContent = inc ? 'まとめ買い: 含む（1本換算）' : 'まとめ買い: 除外中';
-        bBtn.className = `inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-          inc ? 'border-purple-500/50 bg-purple-500/20 text-purple-200' : 'border-rose-500/50 bg-rose-500/20 text-rose-200'
-        }`;
+        bBtn.className = `chip-btn ${inc ? 'active-violet' : 'active-rose'}`;
       }
-      updatePlayedSqlView();
+
+      // Active filter counter badge
+      const activeCount = [
+        state.filters.newLowestOnly, state.filters.lowestOnly, state.filters.staleOnly,
+        state.filters.firstSaleOnly, state.filters.wishlistOnly, state.filters.excludePlayed,
+        !state.filters.includeBundles, state.filters.minMedian > 0, state.filters.minCount2 > 0
+      ].filter(Boolean).length;
+      const badge = document.getElementById('active-filter-count');
+      if (badge) {
+        badge.textContent = String(activeCount);
+        badge.classList.toggle('hidden', activeCount === 0);
+      }
+
+      // Collapsible panel state
+      const panel = document.getElementById('collapsible-filter-panel');
+      const toggleBtn = document.getElementById('toggle-filters-btn');
+      const chevron = document.getElementById('filter-chevron');
+      if (panel && toggleBtn) {
+        panel.classList.toggle('hidden', !state.filtersExpanded);
+        toggleBtn.setAttribute('aria-expanded', String(state.filtersExpanded));
+        if (chevron) chevron.style.transform = state.filtersExpanded ? 'rotate(180deg)' : 'rotate(0deg)';
+      }
 
       document.querySelectorAll('.view-mode-btn').forEach(btn => {
         const active = btn.dataset.viewMode === state.viewMode;
-        btn.className = `view-mode-btn flex-1 md:flex-none rounded-lg p-1.5 transition ${
-          active ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
-        }`;
+        btn.className = `view-mode-btn px-2 py-1.5 transition ${btn.dataset.viewMode === 'cards' ? 'border-l border-[#2c3340]' : ''} ${active ? 'bg-[#2563eb] text-white' : 'text-[#8d97a8] hover:text-white'}`;
       });
+
+      updatePlayedSqlView();
     }
 
-    // Render: Sales Results (Table or Cards)
     function renderSalesResults(rows) {
       const container = document.getElementById('sales-results-container');
-      if (state.games.length === 0) {
-        container.innerHTML = `
-          <div class="glass-panel rounded-3xl p-10 text-center space-y-2">
-            <div class="inline-block h-6 w-6 animate-spin rounded-full border-2 border-indigo-400 border-t-transparent"></div>
-            <p class="text-sm font-medium text-slate-200">最新の批評空間セールデータを読み込み中...</p>
-          </div>
-        `;
-        return;
-      }
       if (rows.length === 0) {
         container.innerHTML = `
-          <div class="glass-panel rounded-2xl p-10 text-center space-y-3">
-            <i data-lucide="search-x" class="h-10 w-10 text-slate-600 mx-auto"></i>
-            <p class="text-sm font-medium text-slate-200">条件に一致するセール対象作品がありません</p>
-            <p class="text-xs text-slate-400">絞り込みチップを外すか、「すべての開催中セール」に切り替えてみてください。</p>
+          <div class="db-panel p-8 text-center text-[#8d97a8] space-y-1">
+            <p class="text-[13px] font-semibold text-[#e6eaf0]">条件に一致するセール対象作品がありません</p>
+            <p class="text-[12px]">フィルターを緩めるか、「全セール表示（選択解除）」を試してください。</p>
           </div>
         `;
         return;
@@ -1277,82 +1152,67 @@ ORDER BY ur.game;`;
       const visibleRows = rows.slice(0, state.displayLimit);
       const hasMore = totalMatched > visibleRows.length;
       const loadMoreHtml = hasMore
-        ? `<div class="mt-4 flex flex-col items-center gap-1.5">
-             <p class="text-xs text-slate-400">全 ${totalMatched.toLocaleString('ja-JP')} 件中 ${visibleRows.length.toLocaleString('ja-JP')} 件を表示中</p>
-             <button type="button" id="load-more-btn" class="rounded-full border border-indigo-400/40 bg-indigo-500/20 px-5 py-2 text-xs font-semibold text-indigo-100 hover:bg-indigo-500/35 transition">
-               さらに60件を表示（残り ${(totalMatched - visibleRows.length).toLocaleString('ja-JP')} 件）
-             </button>
+        ? `<div class="mt-3 flex flex-col items-center gap-1">
+             <span class="text-[11px] text-[#8d97a8] num">${totalMatched.toLocaleString('ja-JP')}件中 ${visibleRows.length.toLocaleString('ja-JP')}件表示</span>
+             <button type="button" id="load-more-btn" class="db-btn px-4 py-1.5 text-[12px] font-semibold">さらに60件を表示（残り ${(totalMatched - visibleRows.length).toLocaleString('ja-JP')}件）</button>
            </div>`
-        : `<p class="mt-4 text-center text-xs text-slate-500">全 ${totalMatched.toLocaleString('ja-JP')} 件を表示中</p>`;
+        : `<p class="mt-2.5 text-center text-[11px] text-[#6f798a] num">全 ${totalMatched.toLocaleString('ja-JP')}件を表示中</p>`;
 
       if (state.viewMode === 'table') {
         container.innerHTML = `
-          <div class="glass-panel rounded-2xl overflow-hidden">
+          <div class="db-panel overflow-hidden">
             <div class="overflow-x-auto scrollbar-thin">
-              <table class="w-full text-left border-collapse">
+              <table class="db-table w-full text-left border-collapse">
                 <thead>
-                  <tr class="border-b border-slate-800 bg-slate-900/90 text-[11px] uppercase tracking-wider text-slate-400">
-                    <th class="py-3 pl-4 pr-2 w-10"></th>
-                    <th class="py-3 px-3 font-medium">作品名 / ブランド</th>
-                    <th class="py-3 px-3 font-medium text-right whitespace-nowrap">中央値 / データ数</th>
-                    <th class="py-3 px-3 font-medium text-right whitespace-nowrap">今回価格</th>
-                    <th class="py-3 px-3 font-medium text-right whitespace-nowrap">過去最安</th>
-                    <th class="py-3 px-3 font-medium whitespace-nowrap">前回からの期間</th>
-                    <th class="py-3 px-3 font-medium">判定バッジ</th>
-                    <th class="py-3 pl-3 pr-4 font-medium whitespace-nowrap">対象セール</th>
+                  <tr>
+                    <th class="w-8 text-center"></th>
+                    <th>作品名 / ブランド</th>
+                    <th class="text-right">中央値</th>
+                    <th class="text-right">データ数</th>
+                    <th class="text-right">今回価格</th>
+                    <th class="text-right">過去最安</th>
+                    <th>前回間隔</th>
+                    <th>ステータス</th>
+                    <th>リンク</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-800/70 text-sm">
+                <tbody>
                   ${visibleRows.map(a => {
                     const wished = state.wishlist.has(a.game.game_id);
                     const diffPrev = a.prevMinSale ? a.targetSale.sale_price - a.prevMinSale.sale_price : null;
+                    const storeLink = getStorePurchaseUrl(a.game, a.targetSale);
                     return `
-                      <tr class="group hover:bg-slate-800/50 transition cursor-pointer" data-open-modal="${a.game.game_id}">
-                        <td class="py-3 pl-4 pr-2">
-                          <button type="button" data-toggle-wish="${a.game.game_id}" class="p-1 rounded-md hover:bg-slate-700 transition ${wished ? 'text-amber-400' : 'text-slate-600 hover:text-slate-300'}" title="ウォッチリスト切替">
-                            <i data-lucide="bookmark" class="h-4 w-4 ${wished ? 'fill-amber-400' : ''}"></i>
+                      <tr class="cursor-pointer" data-open-modal="${a.game.game_id}">
+                        <td class="text-center">
+                          <button type="button" data-toggle-wish="${a.game.game_id}" class="p-1 ${wished ? 'text-[#fbbf24]' : 'text-[#4e5768] hover:text-[#9aa4b5]'}" title="ウォッチリスト切替">
+                            <i data-lucide="bookmark" class="h-3.5 w-3.5 ${wished ? 'fill-[#fbbf24]' : ''}"></i>
                           </button>
                         </td>
-                        <td class="py-3 px-3 min-w-[180px]">
-                          <div class="flex items-center gap-1.5 min-w-0">
-                            <span class="font-semibold text-white group-hover:text-indigo-300 transition">${escapeHtml(a.game.gamename)}</span>
-                            <a href="${getGamePageUrl(a.game.game_id)}" target="_blank" rel="noopener noreferrer" data-ext-link="1" title="批評空間の作品ページを開く" class="shrink-0 inline-flex items-center justify-center rounded-md p-0.5 text-slate-400 hover:bg-indigo-500/20 hover:text-indigo-300 transition">
-                              <i data-lucide="external-link" class="h-3.5 w-3.5"></i>
-                            </a>
-                            ${(() => { const p = getStorePurchaseUrl(a.game, a.targetSale); return p ? `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" data-ext-link="1" title="${escapeHtml(p.label)}の購入ページを開く" class="shrink-0 inline-flex items-center gap-0.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/25 transition">${escapeHtml(p.label)}↗</a>` : ""; })()}
+                        <td class="min-w-[210px] max-w-[340px]">
+                          <div class="font-semibold text-[#e6eaf0] hover:text-[#60a5fa] leading-snug">${escapeHtml(a.game.gamename)}</div>
+                          <div class="text-[11px] text-[#8d97a8] truncate">${escapeHtml(a.game.brandname)} · ${escapeHtml(a.targetSale.store)} · ${escapeHtml(a.targetSale.campaign_name)}</div>
+                        </td>
+                        <td class="text-right num">
+                          <span class="font-bold ${a.game.median >= 85 ? 'text-[#60a5fa]' : a.game.median >= 75 ? 'text-[#e6eaf0]' : 'text-[#9aa4b5]'}">${a.game.median ?? '—'}</span>
+                        </td>
+                        <td class="text-right num text-[12px] text-[#9aa4b5]">${Number(a.game.count2 || 0).toLocaleString('ja-JP')}</td>
+                        <td class="text-right num whitespace-nowrap">
+                          <span class="font-bold text-white">${formatPrice(a.targetSale.sale_price)}</span>
+                          ${a.discountRate > 0 ? `<span class="ml-1 text-[11px] font-semibold text-[#4ade80]">-${a.discountRate}%</span>` : ''}
+                        </td>
+                        <td class="text-right num whitespace-nowrap">
+                          <div class="font-medium ${a.isNewLowest ? 'text-[#fbbf24]' : 'text-[#d6dce6]'}">${formatPrice(a.allTimeMinSale?.sale_price)}</div>
+                          <div class="text-[10.5px] text-[#6f798a]">${diffPrev !== null && diffPrev < 0 ? `<span class="text-[#fbbf24]">${formatPrice(diffPrev)}</span>` : (a.allTimeMinSale ? escapeHtml(a.allTimeMinSale.start_date) : '—')}</div>
+                        </td>
+                        <td class="whitespace-nowrap num text-[12px]">
+                          ${a.isFirstSale ? '<span class="text-[#c084fc]">初セール</span>' : `<span class="${(a.daysSinceLastSale ?? 0) >= state.filters.staleDaysThreshold ? 'text-[#60a5fa] font-semibold' : 'text-[#9aa4b5]'}">${formatDuration(a.daysSinceLastSale)}</span>`}
+                        </td>
+                        <td><div class="flex flex-wrap gap-1">${getBadgesHtml(a, state.filters.staleDaysThreshold) || '<span class="tag tag-muted">通常</span>'}</div></td>
+                        <td class="whitespace-nowrap">
+                          <div class="flex items-center gap-1">
+                            <a href="${getGamePageUrl(a.game.game_id)}" target="_blank" rel="noopener noreferrer" data-ext-link="1" class="db-btn px-1.5 py-0.5 text-[10.5px] text-[#c3cbd9]">批評空間</a>
+                            ${storeLink ? `<a href="${escapeHtml(storeLink.url)}" target="_blank" rel="noopener noreferrer" data-ext-link="1" class="tag tag-low hover:opacity-85">${escapeHtml(storeLink.label)}↗</a>` : ''}
                           </div>
-                          <div class="text-xs text-slate-400">${escapeHtml(a.game.brandname)} ・ ${escapeHtml(a.game.sellday || '—')}</div>
-                        </td>
-                        <td class="py-3 px-3 text-right whitespace-nowrap">
-                          <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                            a.game.median >= 85 ? 'bg-indigo-500/20 text-indigo-200' : a.game.median >= 75 ? 'bg-violet-500/15 text-violet-200' : 'bg-slate-700/70 text-slate-200'
-                          }">${a.game.median ?? '—'}</span>
-                          <div class="text-[10px] text-slate-400 mt-0.5">${Number(a.game.count2 || 0).toLocaleString('ja-JP')}件</div>
-                        </td>
-                        <td class="py-3 px-3 text-right whitespace-nowrap">
-                          <div class="font-bold text-white">${formatPrice(a.targetSale.sale_price)}</div>
-                          ${a.discountRate > 0 ? `<div class="text-[11px] text-emerald-400">${a.discountRate}% OFF</div>` : ''}
-                        </td>
-                        <td class="py-3 px-3 text-right whitespace-nowrap">
-                          <div class="font-medium ${a.isNewLowest ? 'text-amber-300' : 'text-slate-200'}">${formatPrice(a.allTimeMinSale?.sale_price)}</div>
-                          <div class="text-[11px] text-slate-500">${
-                            diffPrev !== null && diffPrev < 0
-                              ? `<span class="text-amber-300">前回比 ${formatPrice(diffPrev)}</span>`
-                              : a.allTimeMinSale ? escapeHtml(a.allTimeMinSale.start_date) : '—'
-                          }</div>
-                        </td>
-                        <td class="py-3 px-3 whitespace-nowrap text-xs">
-                          ${a.isFirstSale
-                            ? '<span class="text-fuchsia-300 font-medium">初回セール</span>'
-                            : `<span class="${(a.daysSinceLastSale ?? 0) >= state.filters.staleDaysThreshold ? 'text-sky-300 font-semibold' : 'text-slate-300'}">${formatDuration(a.daysSinceLastSale)}</span>`
-                          }
-                        </td>
-                        <td class="py-3 px-3">
-                          <div class="flex flex-wrap gap-1">${getBadgesHtml(a, state.filters.staleDaysThreshold) || '<span class="text-[11px] text-slate-500">通常セール</span>'}</div>
-                        </td>
-                        <td class="py-3 pl-3 pr-4 text-xs text-slate-300 max-w-[200px] truncate" title="${escapeHtml(a.targetSale.campaign_name)}">
-                          <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400 mr-1">${escapeHtml(a.targetSale.store)}</span>
-                          ${escapeHtml(a.targetSale.campaign_name)}
                         </td>
                       </tr>
                     `;
@@ -1364,52 +1224,39 @@ ORDER BY ur.game;`;
         `;
       } else {
         container.innerHTML = `
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
             ${visibleRows.map(a => {
               const wished = state.wishlist.has(a.game.game_id);
+              const storeLink = getStorePurchaseUrl(a.game, a.targetSale);
               return `
-                <article class="glass-panel rounded-2xl p-4 flex flex-col justify-between gap-3 hover:border-indigo-500/50 transition cursor-pointer" data-open-modal="${a.game.game_id}">
-                  <div class="space-y-2.5">
+                <article class="db-panel p-3 flex flex-col justify-between gap-2 hover:border-[#4b566b] transition cursor-pointer" data-open-modal="${a.game.game_id}">
+                  <div class="space-y-1.5">
                     <div class="flex items-start justify-between gap-2">
                       <div class="min-w-0">
-                        <div class="flex items-center gap-1.5 text-[11px] text-slate-400 mb-0.5">
-                          <span class="rounded bg-slate-800 px-1.5 py-0.5 font-medium text-slate-300">${escapeHtml(a.targetSale.store)}</span>
-                          <span>${escapeHtml(a.game.brandname)}</span>
-                        </div>
-                        <div class="flex items-start gap-1">
-                          <h3 class="text-sm font-bold text-white leading-snug line-clamp-2">${escapeHtml(a.game.gamename)}</h3>
-                          <a href="${getGamePageUrl(a.game.game_id)}" target="_blank" rel="noopener noreferrer" data-ext-link="1" title="批評空間の作品ページを開く" class="shrink-0 inline-flex items-center justify-center rounded-md p-0.5 text-slate-400 hover:bg-indigo-500/20 hover:text-indigo-300 transition mt-0.5">
-                            <i data-lucide="external-link" class="h-3.5 w-3.5"></i>
-                          </a>
-                        </div>
+                        <div class="text-[11px] text-[#8d97a8] truncate">${escapeHtml(a.targetSale.store)} · ${escapeHtml(a.game.brandname)}</div>
+                        <h3 class="text-[13.5px] font-bold text-white leading-snug line-clamp-2">${escapeHtml(a.game.gamename)}</h3>
                       </div>
-                      <button type="button" data-toggle-wish="${a.game.game_id}" class="shrink-0 p-1.5 rounded-lg hover:bg-slate-800 transition ${wished ? 'text-amber-400' : 'text-slate-500'}">
-                        <i data-lucide="bookmark" class="h-4 w-4 ${wished ? 'fill-amber-400' : ''}"></i>
+                      <button type="button" data-toggle-wish="${a.game.game_id}" class="shrink-0 p-1 ${wished ? 'text-[#fbbf24]' : 'text-[#4e5768]'}" title="ウォッチリスト切替">
+                        <i data-lucide="bookmark" class="h-4 w-4 ${wished ? 'fill-[#fbbf24]' : ''}"></i>
                       </button>
                     </div>
-
-                    <div class="flex flex-wrap gap-1.5 min-h-[1.35rem]">
-                      ${getBadgesHtml(a, state.filters.staleDaysThreshold) || '<span class="rounded-full border border-slate-700 px-2 py-0.5 text-[11px] text-slate-400">通常セール</span>'}
-                    </div>
+                    <div class="flex flex-wrap gap-1">${getBadgesHtml(a, state.filters.staleDaysThreshold) || '<span class="tag tag-muted">通常</span>'}</div>
                   </div>
-
-                  <div class="space-y-2.5 pt-2 border-t border-slate-800/80">
-                    <div class="flex items-baseline justify-between">
+                  <div class="pt-2 border-t border-[#2c3340] space-y-2">
+                    <div class="flex items-baseline justify-between num">
                       <div>
-                        <span class="text-xl font-bold text-white">${formatPrice(a.targetSale.sale_price)}</span>
-                        ${a.discountRate > 0 ? `<span class="ml-1.5 text-xs font-semibold text-emerald-400">-${a.discountRate}%</span>` : ''}
+                        <span class="text-[17px] font-bold text-white">${formatPrice(a.targetSale.sale_price)}</span>
+                        ${a.discountRate > 0 ? `<span class="ml-1 text-[11px] font-semibold text-[#4ade80]">-${a.discountRate}%</span>` : ''}
                       </div>
-                      <span class="rounded-full bg-indigo-500/20 px-2.5 py-0.5 text-[11px] font-bold text-indigo-200">中央値 ${a.game.median ?? '—'} <span class="font-normal text-slate-300">(${Number(a.game.count2 || 0).toLocaleString('ja-JP')}件)</span></span>
+                      <span class="text-[12px] text-[#a0aab9]">中央値 <strong class="text-white">${a.game.median ?? '—'}</strong> <span class="text-[11px]">(${Number(a.game.count2 || 0).toLocaleString('ja-JP')})</span></span>
                     </div>
-                    <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-400">
-                      <div>過去最安: <strong class="text-slate-200">${formatPrice(a.allTimeMinSale?.sale_price)}</strong></div>
-                      <div class="text-right">間隔: <strong class="text-slate-200">${a.isFirstSale ? '初セール' : formatDuration(a.daysSinceLastSale)}</strong></div>
+                    <div class="flex items-center justify-between text-[11px] text-[#8d97a8] num">
+                      <span>最安: <strong class="text-[#d6dce6]">${formatPrice(a.allTimeMinSale?.sale_price)}</strong></span>
+                      <span>${a.isFirstSale ? '初セール' : formatDuration(a.daysSinceLastSale)}</span>
                     </div>
-                    <div class="flex items-center gap-2 pt-1.5">
-                      <a href="${getGamePageUrl(a.game.game_id)}" target="_blank" rel="noopener noreferrer" data-ext-link="1" class="flex-1 inline-flex items-center justify-center gap-1 rounded-xl border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-slate-700 transition">
-                        <span>批評空間 ↗</span>
-                      </a>
-                      ${(() => { const p = getStorePurchaseUrl(a.game, a.targetSale); return p ? `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" data-ext-link="1" class="flex-1 inline-flex items-center justify-center gap-1 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/25 transition">${escapeHtml(p.label)} で購入 ↗</a>` : ''; })()}
+                    <div class="flex items-center gap-1.5">
+                      <a href="${getGamePageUrl(a.game.game_id)}" target="_blank" rel="noopener noreferrer" data-ext-link="1" class="db-btn flex-1 text-center py-1 text-[11px] font-semibold">批評空間 ↗</a>
+                      ${storeLink ? `<a href="${escapeHtml(storeLink.url)}" target="_blank" rel="noopener noreferrer" data-ext-link="1" class="flex-1 text-center py-1 text-[11px] font-semibold rounded-[3px] border border-[#1f543a] bg-[#132e22] text-[#4ade80] hover:bg-[#1a3e2e]">${escapeHtml(storeLink.label)} で購入 ↗</a>` : ''}
                     </div>
                   </div>
                 </article>
@@ -1426,30 +1273,19 @@ ORDER BY ur.game;`;
         if (window.lucide) lucide.createIcons();
       });
 
-      // Bind card/row clicks & wishlist buttons
+      container.querySelectorAll('[data-ext-link]').forEach(a => a.addEventListener('click', e => e.stopPropagation()));
       container.querySelectorAll('[data-toggle-wish]').forEach(btn => {
         btn.addEventListener('click', e => {
           e.stopPropagation();
           const gid = Number(btn.dataset.toggleWish);
-          if (state.wishlist.has(gid)) {
-            state.wishlist.delete(gid);
-            showToast('ウォッチリストから外しました');
-          } else {
-            state.wishlist.add(gid);
-            showToast('ウォッチリストに追加しました', 'success');
-          }
+          if (state.wishlist.has(gid)) { state.wishlist.delete(gid); showToast('ウォッチリストから外しました'); }
+          else { state.wishlist.add(gid); showToast('ウォッチリストに追加しました', 'success'); }
           saveWishlist();
           renderSalesView();
         });
       });
-
-      container.querySelectorAll('[data-ext-link]').forEach(a => {
-        a.addEventListener('click', e => e.stopPropagation());
-      });
       container.querySelectorAll('[data-open-modal]').forEach(el => {
-        el.addEventListener('click', () => {
-          openDetailModal(Number(el.dataset.openModal));
-        });
+        el.addEventListener('click', () => openDetailModal(Number(el.dataset.openModal)));
       });
     }
 
@@ -1462,20 +1298,14 @@ ORDER BY ur.game;`;
       if (window.lucide) lucide.createIcons();
     }
 
-    // Chart helper
     function buildPriceChart(canvasId, game, analytics, existingChart) {
       if (existingChart) existingChart.destroy();
       const ctx = document.getElementById(canvasId);
-      if (!ctx || typeof Chart === 'undefined') return null;
-
-      if (analytics.enrichedHistory.length === 0) {
-        return null;
-      }
+      if (!ctx || typeof Chart === 'undefined' || analytics.enrichedHistory.length === 0) return null;
 
       const labels = analytics.enrichedHistory.map(s => s.start_date);
       const prices = analytics.enrichedHistory.map(s => s.sale_price);
       const minVal = analytics.allTimeMinSale ? analytics.allTimeMinSale.sale_price : 0;
-      const minLine = labels.map(() => minVal);
 
       return new Chart(ctx, {
         type: 'line',
@@ -1485,25 +1315,24 @@ ORDER BY ur.game;`;
             {
               label: 'セール価格 (円)',
               data: prices,
-              borderColor: '#818cf8',
-              backgroundColor: 'rgba(99, 102, 241, 0.16)',
-              borderWidth: 2.5,
+              borderColor: '#60a5fa',
+              backgroundColor: 'rgba(59, 130, 246, 0.1)',
+              borderWidth: 2,
               fill: true,
-              tension: 0.15,
-              pointRadius: 5,
-              pointHoverRadius: 7,
-              pointBackgroundColor: analytics.enrichedHistory.map(s =>
-                s.rowIsNewLow ? '#fbbf24' : s.rowIsGlobalMin ? '#34d399' : '#818cf8'
-              ),
-              pointBorderColor: '#0f172a',
+              tension: 0,
+              stepped: 'before',
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              pointBackgroundColor: analytics.enrichedHistory.map(s => s.rowIsNewLow ? '#fbbf24' : s.rowIsGlobalMin ? '#4ade80' : '#60a5fa'),
+              pointBorderColor: '#161920',
               pointBorderWidth: 1.5
             },
             {
               label: '過去最安値ライン',
-              data: minLine,
-              borderColor: 'rgba(52, 211, 153, 0.65)',
+              data: labels.map(() => minVal),
+              borderColor: 'rgba(74, 222, 128, 0.6)',
               borderWidth: 1.5,
-              borderDash: [5, 5],
+              borderDash: [4, 4],
               pointRadius: 0,
               fill: false
             }
@@ -1514,45 +1343,30 @@ ORDER BY ur.game;`;
           maintainAspectRatio: false,
           interaction: { mode: 'index', intersect: false },
           plugins: {
-            legend: {
-              labels: { color: '#cbd5e1', font: { size: 11 } }
-            },
+            legend: { labels: { color: '#a0aab9', font: { size: 11 } } },
             tooltip: {
-              backgroundColor: '#0f172a',
-              borderColor: '#334155',
+              backgroundColor: '#101217',
+              borderColor: '#3d4657',
               borderWidth: 1,
-              titleColor: '#f8fafc',
-              bodyColor: '#cbd5e1',
+              titleColor: '#ffffff',
+              bodyColor: '#d6dce6',
               callbacks: {
                 title: items => {
-                  const idx = items[0].dataIndex;
-                  const s = analytics.enrichedHistory[idx];
+                  const s = analytics.enrichedHistory[items[0].dataIndex];
                   return `${s.start_date} | ${s.campaign_name}`;
                 },
-                label: item => {
-                  if (item.datasetIndex === 0) {
-                    const s = analytics.enrichedHistory[item.dataIndex];
-                    return `価格: ¥${Number(s.sale_price).toLocaleString('ja-JP')} (-${s.rowDiscount}%)`;
-                  }
-                  return `過去最安: ¥${Number(item.raw).toLocaleString('ja-JP')}`;
-                }
+                label: item => item.datasetIndex === 0
+                  ? `価格: ¥${Number(item.raw).toLocaleString('ja-JP')}`
+                  : `過去最安: ¥${Number(item.raw).toLocaleString('ja-JP')}`
               }
             }
           },
           scales: {
-            x: {
-              ticks: { color: '#94a3b8', font: { size: 11 } },
-              grid: { color: 'rgba(51, 65, 85, 0.35)' }
-            },
+            x: { ticks: { color: '#8d97a8', font: { size: 11 } }, grid: { color: '#242934' } },
             y: {
               beginAtZero: true,
-              suggestedMax: game.list_price ? Math.ceil(game.list_price * 0.7 / 500) * 500 : undefined,
-              ticks: {
-                color: '#94a3b8',
-                font: { size: 11 },
-                callback: v => '¥' + Number(v).toLocaleString('ja-JP')
-              },
-              grid: { color: 'rgba(51, 65, 85, 0.35)' }
+              ticks: { color: '#8d97a8', font: { size: 11 }, callback: v => '¥' + Number(v).toLocaleString('ja-JP') },
+              grid: { color: '#242934' }
             }
           }
         }
@@ -1561,46 +1375,37 @@ ORDER BY ur.game;`;
 
     function renderHistoryTableHtml(analytics) {
       if (analytics.enrichedHistory.length === 0) {
-        return '<p class="text-xs text-slate-400 py-4 text-center">セール履歴がありません。</p>';
+        return '<p class="text-[12px] text-[#8d97a8] py-4 text-center">セール履歴がありません。</p>';
       }
       const rows = [...analytics.enrichedHistory].reverse();
       return `
         <div class="overflow-x-auto scrollbar-thin">
-          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <table class="db-table w-full text-left border-collapse text-[12px]">
             <thead>
-              <tr class="border-b border-slate-800 text-[11px] text-slate-400">
-                <th class="py-2.5 pr-3 font-medium whitespace-nowrap">開始日</th>
-                <th class="py-2.5 px-3 font-medium">キャンペーン名</th>
-                <th class="py-2.5 px-3 font-medium whitespace-nowrap">ストア</th>
-                <th class="py-2.5 px-3 font-medium text-right whitespace-nowrap">セール価格</th>
-                <th class="py-2.5 px-3 font-medium text-right whitespace-nowrap">割引率</th>
-                <th class="py-2.5 px-3 font-medium whitespace-nowrap">前回からの間隔</th>
-                <th class="py-2.5 pl-3 font-medium">判定</th>
+              <tr>
+                <th>開始日</th>
+                <th>キャンペーン名</th>
+                <th>ストア</th>
+                <th class="text-right">価格</th>
+                <th class="text-right">割引率</th>
+                <th>前回間隔</th>
+                <th>判定</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-800/70">
+            <tbody>
               ${rows.map(s => `
-                <tr class="${s.is_active ? 'bg-indigo-500/10' : 'hover:bg-slate-800/40'}">
-                  <td class="py-2.5 pr-3 font-mono text-xs text-slate-300 whitespace-nowrap">${escapeHtml(s.start_date)}</td>
-                  <td class="py-2.5 px-3 text-slate-100">
+                <tr class="${s.is_active ? 'bg-[#192840]' : ''}">
+                  <td class="font-mono text-[11px] text-[#a0aab9] whitespace-nowrap">${escapeHtml(s.start_date)}</td>
+                  <td class="text-[#e6eaf0]">
                     ${escapeHtml(s.campaign_name)}
-                    ${s.is_active ? '<span class="ml-1.5 rounded bg-indigo-500/30 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-200">開催中</span>' : ''}
+                    ${s.is_active ? '<span class="ml-1 tag tag-stale">開催中</span>' : ''}
                   </td>
-                  <td class="py-2.5 px-3 whitespace-nowrap text-xs text-slate-400">${escapeHtml(s.store)}</td>
-                  <td class="py-2.5 px-3 text-right font-bold whitespace-nowrap ${s.rowIsGlobalMin ? 'text-emerald-300' : 'text-white'}">${formatPrice(s.sale_price)}</td>
-                  <td class="py-2.5 px-3 text-right text-xs text-emerald-400 whitespace-nowrap">${s.rowDiscount > 0 ? `-${s.rowDiscount}%` : '—'}</td>
-                  <td class="py-2.5 px-3 text-xs whitespace-nowrap ${s.intervalDays !== null && s.intervalDays >= 365 ? 'text-sky-300 font-semibold' : 'text-slate-400'}">
-                    ${s.intervalDays === null ? '初回記録' : formatDuration(s.intervalDays)}
-                  </td>
-                  <td class="py-2.5 pl-3 whitespace-nowrap">
-                    ${s.rowIsNewLow
-                      ? '<span class="rounded-full border border-amber-500/40 bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-300">最安値更新</span>'
-                      : s.rowIsFirst
-                        ? '<span class="rounded-full border border-fuchsia-500/40 bg-fuchsia-500/20 px-2 py-0.5 text-[10px] font-semibold text-fuchsia-300">初セール</span>'
-                        : s.rowIsLowTie
-                          ? '<span class="rounded-full border border-emerald-500/40 bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">最安値タイ</span>'
-                          : '<span class="text-[11px] text-slate-500">—</span>'
-                    }
+                  <td class="text-[#8d97a8] whitespace-nowrap">${escapeHtml(s.store)}</td>
+                  <td class="text-right font-bold num whitespace-nowrap ${s.rowIsGlobalMin ? 'text-[#4ade80]' : 'text-white'}">${formatPrice(s.sale_price)}</td>
+                  <td class="text-right num whitespace-nowrap text-[#4ade80]">${s.rowDiscount > 0 ? `-${s.rowDiscount}%` : '—'}</td>
+                  <td class="whitespace-nowrap num ${s.intervalDays !== null && s.intervalDays >= 365 ? 'text-[#60a5fa] font-semibold' : 'text-[#8d97a8]'}">${s.intervalDays === null ? '初回' : formatDuration(s.intervalDays)}</td>
+                  <td class="whitespace-nowrap">
+                    ${s.rowIsNewLow ? '<span class="tag tag-newlow">最安値更新</span>' : s.rowIsFirst ? '<span class="tag tag-first">初セール</span>' : s.rowIsLowTie ? '<span class="tag tag-low">最安値タイ</span>' : '—'}
                   </td>
                 </tr>
               `).join('')}
@@ -1610,25 +1415,15 @@ ORDER BY ur.game;`;
       `;
     }
 
-    // Render: History View
     function renderHistoryQuickPicks() {
       const container = document.getElementById('history-quick-picks');
       const featured = [...state.games].sort((a, b) => (b.count2 || 0) - (a.count2 || 0) || (b.median || 0) - (a.median || 0)).slice(0, 8);
       container.innerHTML = featured.map(g => {
         const active = g.game_id === state.selectedGameId;
-        return `
-          <button type="button" data-pick-game="${g.game_id}" class="rounded-full border px-2.5 py-1 text-xs transition ${
-            active
-              ? 'border-indigo-500 bg-indigo-500/20 text-indigo-200 font-medium'
-              : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500 hover:text-white'
-          }">${escapeHtml(g.gamename)}</button>
-        `;
+        return `<button type="button" data-pick-game="${g.game_id}" class="chip-btn ${active ? 'active' : ''}">${escapeHtml(g.gamename)}</button>`;
       }).join('');
       container.querySelectorAll('[data-pick-game]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.selectedGameId = Number(btn.dataset.pickGame);
-          renderHistoryView();
-        });
+        btn.addEventListener('click', () => { state.selectedGameId = Number(btn.dataset.pickGame); renderHistoryView(); });
       });
     }
 
@@ -1637,95 +1432,79 @@ ORDER BY ur.game;`;
       const container = document.getElementById('history-detail-container');
       const game = state.games.find(g => g.game_id === state.selectedGameId) || state.games[0];
       if (!game) {
-        container.innerHTML = '<div class="glass-panel rounded-2xl p-8 text-center text-sm text-slate-400">作品データがありません。</div>';
+        container.innerHTML = '<div class="db-panel p-8 text-center text-[#8d97a8]">作品データがありません。</div>';
         return;
       }
       const a = computeGameAnalytics(game, 'ALL');
       const wished = state.wishlist.has(game.game_id);
+      const storeLink = getStorePurchaseUrl(game, a.targetSale);
 
       container.innerHTML = `
-        <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
-          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-            <div class="space-y-1.5">
-              <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                <span class="rounded bg-slate-800 px-2 py-0.5 text-slate-300 font-medium">${escapeHtml(game.brandname)}</span>
+        <div class="db-panel overflow-hidden">
+          <div class="p-4 border-b border-[#2c3340] bg-[#1a1d25] flex flex-col md:flex-row md:items-start justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2 text-[11px] text-[#8d97a8]">
+                <span class="tag tag-muted">${escapeHtml(game.brandname)}</span>
                 <span>発売日: ${escapeHtml(game.sellday || '—')}</span>
                 <span>通常価格: ${formatPrice(game.list_price)}</span>
-                <span class="rounded bg-indigo-500/20 px-2 py-0.5 text-indigo-300 font-semibold">中央値 ${game.median ?? '—'}（${game.count2 ?? 0}票）</span>
+                <span>game_id: ${game.game_id}</span>
               </div>
-              <h3 class="text-xl sm:text-2xl font-bold text-white">${escapeHtml(game.gamename)}</h3>
-              <div class="flex flex-wrap gap-1.5 pt-1">
-                ${a.targetSale ? '<span class="inline-flex items-center gap-1 rounded-full border border-indigo-500/40 bg-indigo-500/20 px-2 py-0.5 text-[11px] font-semibold text-indigo-200">現在セール中</span>' : '<span class="inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-[11px] text-slate-400">現在セールなし</span>'}
+              <h2 class="text-[20px] font-bold text-white leading-tight">${escapeHtml(game.gamename)}</h2>
+              <div class="flex flex-wrap gap-1 pt-0.5">
+                ${a.targetSale ? '<span class="tag tag-stale">現在セール中</span>' : '<span class="tag tag-muted">セール外</span>'}
                 ${getBadgesHtml(a, 365)}
               </div>
             </div>
-            <div class="flex flex-wrap items-center gap-2 shrink-0">
-            ${(() => { const p = getStorePurchaseUrl(game, a.targetSale); return p ? `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/20 px-3.5 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30 transition"><i data-lucide="shopping-cart" class="h-4 w-4"></i><span>${escapeHtml(p.label)}で購入</span></a>` : ""; })()}
-            <a href="${getGamePageUrl(game.game_id)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-600 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-700 transition">
-              <i data-lucide="external-link" class="h-4 w-4"></i>
-              <span>批評空間で見る</span>
-            </a>
-            <button type="button" id="history-wish-btn" class="shrink-0 inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
-              wished
-                ? 'border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25'
-                : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
-            }">
-              <i data-lucide="bookmark" class="h-4 w-4 ${wished ? 'fill-amber-400' : ''}"></i>
-              <span>${wished ? 'ウォッチ中' : 'ウォッチに追加'}</span>
-            </button>
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              ${storeLink ? `<a href="${escapeHtml(storeLink.url)}" target="_blank" rel="noopener noreferrer" class="rounded-[3px] border border-[#1f543a] bg-[#132e22] px-3 py-1.5 text-[12px] font-semibold text-[#4ade80] hover:bg-[#1a3e2e]">${escapeHtml(storeLink.label)}で購入 ↗</a>` : ''}
+              <a href="${getGamePageUrl(game.game_id)}" target="_blank" rel="noopener noreferrer" class="db-btn px-3 py-1.5 text-[12px] font-semibold">批評空間で見る ↗</a>
+              <button type="button" id="history-wish-btn" class="db-btn px-3 py-1.5 text-[12px] font-semibold ${wished ? 'border-[#d97706] bg-[#33260b] text-[#fde68a]' : ''}">${wished ? 'ウォッチ中' : 'ウォッチに追加'}</button>
             </div>
           </div>
 
-          <!-- 4 KPI Cards -->
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5">
-              <div class="text-[11px] text-slate-400">現在セール価格</div>
-              <div class="mt-1 text-xl font-bold ${a.targetSale ? 'text-white' : 'text-slate-500'}">${a.targetSale ? formatPrice(a.targetSale.sale_price) : '未開催'}</div>
-              <div class="text-[11px] text-emerald-400 mt-0.5">${a.targetSale ? `通常比 -${a.discountRate}%` : `参考通常価格 ${formatPrice(game.list_price)}`}</div>
+          <div class="grid grid-cols-2 lg:grid-cols-5 divide-y lg:divide-y-0 lg:divide-x divide-[#2c3340] border-b border-[#2c3340]">
+            <div class="p-3">
+              <div class="text-[11px] text-[#8d97a8]">中央値 / データ数</div>
+              <div class="text-[18px] font-bold text-[#60a5fa] num mt-0.5">${game.median ?? '—'} <span class="text-[12px] font-normal text-[#9aa4b5]">(${Number(game.count2 || 0).toLocaleString('ja-JP')}件)</span></div>
             </div>
-            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5">
-              <div class="text-[11px] text-slate-400">過去最安値</div>
-              <div class="mt-1 text-xl font-bold text-emerald-300">${a.allTimeMinSale ? formatPrice(a.allTimeMinSale.sale_price) : '—'}</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">${a.allTimeMinSale ? `記録日: ${escapeHtml(a.allTimeMinSale.start_date)}` : '記録なし'}</div>
+            <div class="p-3">
+              <div class="text-[11px] text-[#8d97a8]">現在価格</div>
+              <div class="text-[18px] font-bold text-white num mt-0.5">${a.targetSale ? formatPrice(a.targetSale.sale_price) : '—'}</div>
             </div>
-            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5">
-              <div class="text-[11px] text-slate-400">${a.targetSale ? '前回セールからの間隔' : '最新セールからの経過'}</div>
-              <div class="mt-1 text-lg font-bold text-sky-300">${a.isFirstSale ? '初回セール' : formatDuration(a.daysSinceLastSale)}</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">${a.prevSale ? `前回: ${escapeHtml(a.prevSale.start_date)}` : '過去履歴なし'}</div>
+            <div class="p-3">
+              <div class="text-[11px] text-[#8d97a8]">過去最安値</div>
+              <div class="text-[18px] font-bold text-[#4ade80] num mt-0.5">${a.allTimeMinSale ? formatPrice(a.allTimeMinSale.sale_price) : '—'}</div>
+              <div class="text-[10.5px] text-[#6f798a] num">${a.allTimeMinSale ? escapeHtml(a.allTimeMinSale.start_date) : ''}</div>
             </div>
-            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5">
-              <div class="text-[11px] text-slate-400">累計セール回数</div>
-              <div class="mt-1 text-xl font-bold text-indigo-300">${a.sorted.length}回</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">game_id: ${game.game_id}</div>
+            <div class="p-3">
+              <div class="text-[11px] text-[#8d97a8]">${a.targetSale ? '前回からの間隔' : '最新セールからの経過'}</div>
+              <div class="text-[15px] font-bold text-[#60a5fa] num mt-1">${a.isFirstSale ? '初回' : formatDuration(a.daysSinceLastSale)}</div>
             </div>
-          </div>
-
-          <!-- Chart -->
-          <div class="space-y-2">
-            <h4 class="text-sm font-semibold text-white">セール価格推移グラフ</h4>
-            <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-              <div class="relative h-72">
-                <canvas id="history-price-chart"></canvas>
-              </div>
+            <div class="p-3">
+              <div class="text-[11px] text-[#8d97a8]">累計セール回数</div>
+              <div class="text-[18px] font-bold text-[#e6eaf0] num mt-0.5">${a.sorted.length}回</div>
             </div>
           </div>
 
-          <!-- Table -->
-          <div class="space-y-2">
-            <h4 class="text-sm font-semibold text-white">セール履歴一覧（新しい順）</h4>
+          <div class="p-3 space-y-2 border-b border-[#2c3340]">
+            <h3 class="text-[12px] font-bold text-[#a0aab9]">価格推移チャート</h3>
+            <div class="border border-[#2c3340] bg-[#13161c] p-2 rounded-[3px]">
+              <div class="relative h-72"><canvas id="history-price-chart"></canvas></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="px-3 py-2 bg-[#1a1d25] border-b border-[#2c3340]">
+              <h3 class="text-[12px] font-bold text-[#e6eaf0]">セール履歴ログ（新しい順）</h3>
+            </div>
             ${renderHistoryTableHtml(a)}
           </div>
         </div>
       `;
 
       document.getElementById('history-wish-btn').addEventListener('click', () => {
-        if (state.wishlist.has(game.game_id)) {
-          state.wishlist.delete(game.game_id);
-          showToast('ウォッチリストから外しました');
-        } else {
-          state.wishlist.add(game.game_id);
-          showToast('ウォッチリストに追加しました', 'success');
-        }
+        if (state.wishlist.has(game.game_id)) { state.wishlist.delete(game.game_id); showToast('ウォッチリストから外しました'); }
+        else { state.wishlist.add(game.game_id); showToast('ウォッチリストに追加しました', 'success'); }
         saveWishlist();
         renderHistoryView();
       });
@@ -1734,67 +1513,40 @@ ORDER BY ur.game;`;
       if (window.lucide) lucide.createIcons();
     }
 
-    // Modal for Quick History Inspection
     function openDetailModal(gameId) {
       const game = state.games.find(g => g.game_id === gameId);
       if (!game) return;
-      const a = computeGameAnalytics(game, state.selectedCampaignId === 'ALL' ? 'ALL' : state.selectedCampaignId);
+      const a = computeGameAnalytics(game, state.selectedCampaignIds.size > 0 ? state.selectedCampaignIds : 'ALL');
       const modal = document.getElementById('detail-modal');
       const content = document.getElementById('detail-modal-content');
+      const storeLink = getStorePurchaseUrl(game, a.targetSale);
 
       content.innerHTML = `
-        <div class="flex items-start justify-between gap-3">
+        <div class="flex items-start justify-between gap-3 border-b border-[#2c3340] pb-2.5">
           <div>
-            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-              <span>${escapeHtml(game.brandname)}</span>
-              <span>・</span>
-              <span>中央値 <strong class="text-indigo-300">${game.median ?? '—'}</strong></span>
-              <span>・</span>
-              <span>通常価格 ${formatPrice(game.list_price)}</span>
-            </div>
-            <h3 class="text-lg sm:text-xl font-bold text-white mt-0.5">${escapeHtml(game.gamename)}</h3>
-            <div class="flex flex-wrap gap-1.5 mt-2">${getBadgesHtml(a, state.filters.staleDaysThreshold)}</div>
+            <div class="text-[11px] text-[#8d97a8]">${escapeHtml(game.brandname)} · 中央値 <strong class="text-white">${game.median ?? '—'}</strong> (${Number(game.count2 || 0).toLocaleString('ja-JP')}件) · 通常価格 ${formatPrice(game.list_price)}</div>
+            <h3 class="text-[17px] font-bold text-white mt-0.5">${escapeHtml(game.gamename)}</h3>
+            <div class="flex flex-wrap gap-1 mt-1.5">${getBadgesHtml(a, state.filters.staleDaysThreshold)}</div>
           </div>
-          <button type="button" id="close-modal-btn" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition">
-            <i data-lucide="x" class="h-5 w-5"></i>
-          </button>
+          <button type="button" id="close-modal-btn" class="db-btn p-1.5"><i data-lucide="x" class="h-4 w-4"></i></button>
         </div>
 
-        <div class="grid grid-cols-3 gap-2.5">
-          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-            <div class="text-[11px] text-slate-400">今回価格</div>
-            <div class="text-lg font-bold text-white">${a.targetSale ? formatPrice(a.targetSale.sale_price) : '—'}</div>
-          </div>
-          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-            <div class="text-[11px] text-slate-400">過去最安</div>
-            <div class="text-lg font-bold text-emerald-300">${a.allTimeMinSale ? formatPrice(a.allTimeMinSale.sale_price) : '—'}</div>
-          </div>
-          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-            <div class="text-[11px] text-slate-400">前回からの間隔</div>
-            <div class="text-sm sm:text-base font-bold text-sky-300">${a.isFirstSale ? '初回セール' : formatDuration(a.daysSinceLastSale)}</div>
-          </div>
+        <div class="grid grid-cols-3 border border-[#2c3340] divide-x divide-[#2c3340] bg-[#1a1d25] rounded-[3px]">
+          <div class="p-2.5"><div class="text-[11px] text-[#8d97a8]">今回価格</div><div class="text-[16px] font-bold text-white num">${a.targetSale ? formatPrice(a.targetSale.sale_price) : '—'}</div></div>
+          <div class="p-2.5"><div class="text-[11px] text-[#8d97a8]">過去最安</div><div class="text-[16px] font-bold text-[#4ade80] num">${a.allTimeMinSale ? formatPrice(a.allTimeMinSale.sale_price) : '—'}</div></div>
+          <div class="p-2.5"><div class="text-[11px] text-[#8d97a8]">前回間隔</div><div class="text-[14px] font-bold text-[#60a5fa] num">${a.isFirstSale ? '初回' : formatDuration(a.daysSinceLastSale)}</div></div>
         </div>
 
-        <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-          <div class="relative h-64">
-            <canvas id="modal-price-chart"></canvas>
-          </div>
+        <div class="border border-[#2c3340] bg-[#13161c] p-2 rounded-[3px]">
+          <div class="relative h-60"><canvas id="modal-price-chart"></canvas></div>
         </div>
 
-        <div class="space-y-2">
-          <h4 class="text-sm font-semibold text-white">セール履歴</h4>
-          ${renderHistoryTableHtml(a)}
-        </div>
+        <div class="border border-[#2c3340] rounded-[3px] overflow-hidden">${renderHistoryTableHtml(a)}</div>
 
-        <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-800">
-          <a href="${getGamePageUrl(game.game_id)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-600 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-700 transition">
-            <i data-lucide="external-link" class="h-3.5 w-3.5"></i>
-            <span>批評空間で開く</span>
-          </a>
-          <button type="button" id="modal-goto-history-btn" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 transition">
-            <span>作品履歴検索タブで開く</span>
-            <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
-          </button>
+        <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-[#2c3340]">
+          ${storeLink ? `<a href="${escapeHtml(storeLink.url)}" target="_blank" rel="noopener noreferrer" class="rounded-[3px] border border-[#1f543a] bg-[#132e22] px-3 py-1.5 text-[12px] font-semibold text-[#4ade80] hover:bg-[#1a3e2e]">${escapeHtml(storeLink.label)}で購入 ↗</a>` : ''}
+          <a href="${getGamePageUrl(game.game_id)}" target="_blank" rel="noopener noreferrer" class="db-btn px-3 py-1.5 text-[12px] font-semibold">批評空間で開く ↗</a>
+          <button type="button" id="modal-goto-history-btn" class="rounded-[3px] bg-[#2563eb] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1d4ed8]">履歴ページで開く</button>
         </div>
       `;
 
@@ -1809,19 +1561,14 @@ ORDER BY ur.game;`;
         renderTabs();
         renderHistoryView();
       });
-
       if (window.lucide) lucide.createIcons();
     }
 
     function closeDetailModal() {
       document.getElementById('detail-modal').classList.add('hidden');
-      if (state.modalChart) {
-        state.modalChart.destroy();
-        state.modalChart = null;
-      }
+      if (state.modalChart) { state.modalChart.destroy(); state.modalChart = null; }
     }
 
-    // CSV Parser (handles quoted fields cleanly)
     function parseCsvLine(line) {
       const result = [];
       let cur = '';
@@ -1829,28 +1576,17 @@ ORDER BY ur.game;`;
       for (let i = 0; i < line.length; i++) {
         const ch = line[i];
         if (ch === '"') {
-          if (inQuotes && line[i + 1] === '"') {
-            cur += '"';
-            i++;
-          } else {
-            inQuotes = !inQuotes;
-          }
-        } else if (ch === ',' && !inQuotes) {
-          result.push(cur.trim());
-          cur = '';
-        } else {
-          cur += ch;
-        }
+          if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) { result.push(cur.trim()); cur = ''; }
+        else cur += ch;
       }
       result.push(cur.trim());
       return result;
     }
 
     function ingestFlatRecords(records) {
-      if (!Array.isArray(records) || records.length === 0) {
-        throw new Error('有効なレコードが見つかりませんでした。');
-      }
-
+      if (!Array.isArray(records) || records.length === 0) throw new Error('有効なレコードが見つかりませんでした。');
       const gameMap = new Map();
       const campaignMap = new Map();
 
@@ -1862,64 +1598,44 @@ ORDER BY ur.game;`;
 
         if (!gameMap.has(gid)) {
           gameMap.set(gid, {
-            game_id: gid,
-            gamename,
-            brandname: (r.brandname || '不明').trim(),
-            median: r.median !== undefined && r.median !== '' ? Number(r.median) : null,
-            count2: r.count2 !== undefined && r.count2 !== '' ? Number(r.count2) : 0,
+            game_id: gid, gamename, brandname: (r.brandname || '不明').trim(),
+            median: r.median !== undefined && r.median !== '' && r.median !== null ? Number(r.median) : null,
+            count2: r.count2 !== undefined && r.count2 !== '' && r.count2 !== null ? Number(r.count2) : 0,
             sellday: (r.sellday || '').trim(),
             list_price: (r.list_price !== null && r.list_price !== undefined && r.list_price !== '' && Number(r.list_price) > 0) ? Number(r.list_price) : null,
-            dmm: r.dmm || '',
-            dlsite_id: r.dlsite_id || '',
-            dlsite_domain: r.dlsite_domain || 'pro',
-            steam: r.steam || '',
+            dmm: r.dmm || '', dlsite_id: r.dlsite_id || '', dlsite_domain: r.dlsite_domain || 'pro', steam: r.steam || '',
             sales: []
           });
+        }
+        if (!gameMap.get(gid).list_price && r.list_price !== null && r.list_price !== undefined && r.list_price !== '' && Number(r.list_price) > 0) {
+          gameMap.get(gid).list_price = Number(r.list_price);
         }
 
         const isActive = String(r.is_active).toLowerCase() === 'true' || String(r.is_active) === '1';
         const cid = String(r.campaign_id || r.campaign_name || 'camp_' + (r.start_date || 'unknown'));
         const cname = String(r.campaign_name || cid);
         const store = String(r.store || '不明');
-
-        if (!gameMap.get(gid).list_price && r.list_price !== null && r.list_price !== undefined && r.list_price !== '' && Number(r.list_price) > 0) {
-          gameMap.get(gid).list_price = Number(r.list_price);
-        }
         const bInfo = detectBundleInfo(cname, salePrice);
         const isBundle = r.is_bundle !== undefined ? (String(r.is_bundle).toLowerCase() === 'true' || r.is_bundle === true) : bInfo.is_bundle;
         const unitPrice = (isBundle && bInfo.bundle_count >= 2 && bInfo.unit_price < salePrice) ? bInfo.unit_price : salePrice;
+
         gameMap.get(gid).sales.push({
-          campaign_id: cid,
-          campaign_name: cname,
-          store,
-          sale_price: unitPrice,
-          is_bundle: isBundle,
-          bundle_note: r.bundle_note || bInfo.bundle_note,
-          start_date: String(r.start_date || '').slice(0, 10),
-          end_date: String(r.end_date || '').slice(0, 10),
+          campaign_id: cid, campaign_name: cname, store, sale_price: unitPrice,
+          is_bundle: isBundle, bundle_note: r.bundle_note || bInfo.bundle_note,
           sale_url: (r.sale_url && String(r.sale_url).startsWith('http')) ? String(r.sale_url) : '',
-          is_active: isActive
+          start_date: String(r.start_date || '').slice(0, 10), end_date: String(r.end_date || '').slice(0, 10), is_active: isActive
         });
 
         if (isActive && !campaignMap.has(cid)) {
-          campaignMap.set(cid, {
-            campaign_id: cid,
-            campaign_name: cname,
-            store,
-            start_date: String(r.start_date || '').slice(0, 10),
-            end_date: String(r.end_date || '').slice(0, 10)
-          });
+          campaignMap.set(cid, { campaign_id: cid, campaign_name: cname, store, start_date: String(r.start_date || '').slice(0, 10), end_date: String(r.end_date || '').slice(0, 10) });
         }
       }
 
-      if (gameMap.size === 0) {
-        throw new Error('有効な作品データ（game_id, gamename, sale_price）が読み込めませんでした。');
-      }
-
+      if (gameMap.size === 0) throw new Error('有効な作品データ（game_id, gamename, sale_price）が読み込めませんでした。');
       state.games = [...gameMap.values()];
-      state._campaignStatsCache = null;
       state.campaigns = [...campaignMap.values()];
-      state.selectedCampaignId = 'ALL';
+      state._campaignStatsCache = null;
+      state.selectedCampaignIds.clear();
       state.selectedGameId = state.games[0].game_id;
       state.isDemoData = false;
       state.activeTab = 'sales';
@@ -1931,26 +1647,21 @@ ORDER BY ur.game;`;
 
     function parseAndImportText(rawText) {
       const trimmed = rawText.trim();
-      if (!trimmed) {
-        showToast('データが空です', 'error');
-        return;
-      }
+      if (!trimmed) { showToast('データが空です', 'error'); return; }
       try {
         if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
           const parsed = JSON.parse(trimmed);
-          const arr = Array.isArray(parsed) ? parsed : (parsed.records || parsed.data || [parsed]);
-          ingestFlatRecords(arr);
+          ingestFlatRecords(Array.isArray(parsed) ? parsed : (parsed.records || parsed.data || [parsed]));
         } else {
           const lines = trimmed.split(/\r?\n/).filter(l => l.trim().length > 0);
           if (lines.length < 2) throw new Error('ヘッダー行とデータ行が必要です。');
           const headers = parseCsvLine(lines[0]).map(h => h.replace(/^\uFEFF/, '').trim());
-          const records = lines.slice(1).map(line => {
+          ingestFlatRecords(lines.slice(1).map(line => {
             const cols = parseCsvLine(line);
             const obj = {};
             headers.forEach((h, i) => { obj[h] = cols[i] ?? ''; });
             return obj;
-          });
-          ingestFlatRecords(records);
+          }));
         }
       } catch (err) {
         showToast(`取込エラー: ${err.message}`, 'error');
@@ -1959,29 +1670,10 @@ ORDER BY ur.game;`;
 
     function exportFilteredCsv() {
       const rows = getFilteredActiveRows();
-      if (rows.length === 0) {
-        showToast('出力対象がありません', 'error');
-        return;
-      }
-      const headers = ['game_id', 'gamename', 'brandname', 'median', 'campaign_name', 'store', 'sale_price', 'all_time_min', 'is_new_lowest', 'is_lowest', 'days_since_last_sale'];
+      if (rows.length === 0) { showToast('出力対象がありません', 'error'); return; }
+      const headers = ['game_id', 'gamename', 'brandname', 'median', 'count2', 'campaign_name', 'store', 'sale_price', 'all_time_min', 'is_new_lowest', 'is_lowest', 'days_since_last_sale'];
       const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      const csv = [
-        headers.join(','),
-        ...rows.map(a => [
-          a.game.game_id,
-          a.game.gamename,
-          a.game.brandname,
-          a.game.median ?? '',
-          a.targetSale.campaign_name,
-          a.targetSale.store,
-          a.targetSale.sale_price,
-          a.allTimeMinSale?.sale_price ?? '',
-          a.isNewLowest,
-          a.isLowest,
-          a.daysSinceLastSale ?? ''
-        ].map(esc).join(','))
-      ].join('\n');
-
+      const csv = [headers.join(','), ...rows.map(a => [a.game.game_id, a.game.gamename, a.game.brandname, a.game.median ?? '', a.game.count2 ?? 0, a.targetSale.campaign_name, a.targetSale.store, a.targetSale.sale_price, a.allTimeMinSale?.sale_price ?? '', a.isNewLowest, a.isLowest, a.daysSinceLastSale ?? ''].map(esc).join(','))].join('\n');
       const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -2012,9 +1704,13 @@ ORDER BY ur.game;`;
       showToast('テンプレートCSVをダウンロードしました', 'success');
     }
 
-    // Event Wiring
     function initEvents() {
-      // Navigation tabs
+      document.getElementById('brand-home-link').addEventListener('click', e => {
+        e.preventDefault();
+        state.activeTab = 'sales';
+        renderTabs();
+        renderSalesView();
+      });
       document.querySelectorAll('.nav-tab').forEach(btn => {
         btn.addEventListener('click', () => {
           state.activeTab = btn.dataset.tab;
@@ -2024,14 +1720,20 @@ ORDER BY ur.game;`;
           if (window.lucide) lucide.createIcons();
         });
       });
-
       document.getElementById('banner-goto-import').addEventListener('click', () => {
         state.activeTab = 'import';
         renderTabs();
         if (window.lucide) lucide.createIcons();
       });
-
-      // Filter chips
+      document.getElementById('toggle-filters-btn').addEventListener('click', () => {
+        state.filtersExpanded = !state.filtersExpanded;
+        renderFilterControls();
+      });
+      document.getElementById('clear-campaigns-btn').addEventListener('click', () => {
+        state.selectedCampaignIds.clear();
+        state.displayLimit = 60;
+        renderSalesView();
+      });
       document.querySelectorAll('.filter-chip').forEach(btn => {
         btn.addEventListener('click', () => {
           const k = btn.dataset.filter;
@@ -2040,8 +1742,13 @@ ORDER BY ur.game;`;
           renderSalesView();
         });
       });
+      document.getElementById('toggle-bundle-btn').addEventListener('click', () => {
+        state.filters.includeBundles = !state.filters.includeBundles;
+        state.displayLimit = 60;
+        renderSalesView();
+        showToast(state.filters.includeBundles ? 'まとめ買い（1本換算）を含めて再計算しました' : 'まとめ買いを除外し、単品セールのみで再計算しました', 'info');
+      });
 
-      // Search & Selects
       let searchTimer = null;
       document.getElementById('sales-search-input').addEventListener('input', e => {
         clearTimeout(searchTimer);
@@ -2049,40 +1756,16 @@ ORDER BY ur.game;`;
           state.filters.query = e.target.value;
           state.displayLimit = 60;
           renderSalesView();
-        }, 200);
+        }, 180);
       });
-
-      document.getElementById('count-filter-select')?.addEventListener('change', e => {
-        state.filters.minCount2 = Number(e.target.value);
-        renderSalesView();
-      });
-
-      document.getElementById('median-filter-select').addEventListener('change', e => {
-        state.filters.minMedian = Number(e.target.value);
-        renderSalesView();
-      });
-
-      document.getElementById('stale-days-select').addEventListener('change', e => {
-        state.filters.staleDaysThreshold = Number(e.target.value);
-        renderSalesView();
-      });
-
-      document.getElementById('sales-sort-select').addEventListener('change', e => {
-        state.sortBy = e.target.value;
-        renderSalesView();
-      });
-
+      document.getElementById('median-filter-select').addEventListener('change', e => { state.filters.minMedian = Number(e.target.value); state.displayLimit = 60; renderSalesView(); });
+      document.getElementById('count-filter-select').addEventListener('change', e => { state.filters.minCount2 = Number(e.target.value); state.displayLimit = 60; renderSalesView(); });
+      document.getElementById('stale-days-select').addEventListener('change', e => { state.filters.staleDaysThreshold = Number(e.target.value); state.displayLimit = 60; renderSalesView(); });
+      document.getElementById('sales-sort-select').addEventListener('change', e => { state.sortBy = e.target.value; state.displayLimit = 60; renderSalesView(); });
       document.querySelectorAll('.view-mode-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.viewMode = btn.dataset.viewMode;
-          renderSalesView();
-        });
+        btn.addEventListener('click', () => { state.viewMode = btn.dataset.viewMode; renderSalesView(); });
       });
 
-      document.getElementById('clear-campaigns-btn')?.addEventListener('click', () => {
-        state.selectedCampaignIds.clear();
-        renderSalesView();
-      });
       document.getElementById('reset-filters-btn').addEventListener('click', () => {
         state.filters.lowestOnly = false;
         state.filters.newLowestOnly = false;
@@ -2096,9 +1779,10 @@ ORDER BY ur.game;`;
         state.filters.staleDaysThreshold = 365;
         state.filters.query = '';
         state.sortBy = 'priority';
+        state.displayLimit = 60;
         document.getElementById('sales-search-input').value = '';
         document.getElementById('median-filter-select').value = '0';
-        const cf = document.getElementById('count-filter-select'); if (cf) cf.value = '0';
+        document.getElementById('count-filter-select').value = '0';
         document.getElementById('stale-days-select').value = '365';
         document.getElementById('sales-sort-select').value = 'priority';
         renderSalesView();
@@ -2106,16 +1790,9 @@ ORDER BY ur.game;`;
       });
 
       document.getElementById('export-csv-btn').addEventListener('click', exportFilteredCsv);
-      document.getElementById('toggle-bundle-btn').addEventListener('click', () => {
-        state.filters.includeBundles = !state.filters.includeBundles;
-        renderSalesView();
-        showToast(state.filters.includeBundles ? 'まとめ買い（1本換算）を含めて再計算しました' : 'まとめ買いを除外し、単品セールのみで再計算しました', 'info');
-      });
 
-      // History search autocomplete
       const hInput = document.getElementById('history-search-input');
       const hDrop = document.getElementById('history-search-dropdown');
-
       const updateHistoryDropdown = () => {
         const q = hInput.value.trim().toLowerCase();
         const matches = state.games
@@ -2129,51 +1806,32 @@ ORDER BY ur.game;`;
             return (b.count2 || 0) - (a.count2 || 0) || (b.median || 0) - (a.median || 0);
           })
           .slice(0, 20);
-
         if (matches.length === 0) {
-          hDrop.innerHTML = '<div class="px-4 py-3 text-xs text-slate-400">一致する作品がありません</div>';
+          hDrop.innerHTML = '<div class="px-3 py-2.5 text-[12px] text-[#8d97a8]">一致する作品がありません</div>';
         } else {
           hDrop.innerHTML = matches.map(g => {
             const hasActive = g.sales.some(s => s.is_active);
-            return `
-              <button type="button" data-select-history="${g.game_id}" class="w-full text-left px-4 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-800 transition border-b border-slate-800/60 last:border-b-0">
-                <div class="min-w-0">
-                  <div class="text-sm font-medium text-white truncate">${escapeHtml(g.gamename)}</div>
-                  <div class="text-[11px] text-slate-400">${escapeHtml(g.brandname)} ・ 中央値 ${g.median ?? '—'} ・ <span class="text-slate-300 font-medium">${Number(g.count2 || 0).toLocaleString('ja-JP')}件</span></div>
-                </div>
-                ${hasActive ? '<span class="shrink-0 rounded bg-indigo-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-300">セール中</span>' : ''}
-              </button>
-            `;
+            return `<button type="button" data-select-history="${g.game_id}" class="w-full text-left px-3 py-2 flex items-center justify-between gap-2 hover:bg-[#252b36] border-b border-[#2c3340] last:border-b-0">
+              <div class="min-w-0">
+                <div class="text-[12.5px] font-semibold text-white truncate">${escapeHtml(g.gamename)}</div>
+                <div class="text-[11px] text-[#8d97a8]">${escapeHtml(g.brandname)} · 中央値 ${g.median ?? '—'} · ${Number(g.count2 || 0).toLocaleString('ja-JP')}件</div>
+              </div>
+              ${hasActive ? '<span class="tag tag-stale shrink-0">セール中</span>' : ''}
+            </button>`;
           }).join('');
           hDrop.querySelectorAll('[data-select-history]').forEach(btn => {
-            btn.addEventListener('click', () => {
-              state.selectedGameId = Number(btn.dataset.selectHistory);
-              hInput.value = '';
-              hDrop.classList.add('hidden');
-              renderHistoryView();
-            });
+            btn.addEventListener('click', () => { state.selectedGameId = Number(btn.dataset.selectHistory); hInput.value = ''; hDrop.classList.add('hidden'); renderHistoryView(); });
           });
         }
         hDrop.classList.remove('hidden');
       };
-
       hInput.addEventListener('input', updateHistoryDropdown);
       hInput.addEventListener('focus', updateHistoryDropdown);
-      document.addEventListener('click', e => {
-        if (!hInput.contains(e.target) && !hDrop.contains(e.target)) {
-          hDrop.classList.add('hidden');
-        }
-      });
+      document.addEventListener('click', e => { if (!hInput.contains(e.target) && !hDrop.contains(e.target)) hDrop.classList.add('hidden'); });
 
-      // Modal close on backdrop or Escape
-      document.getElementById('detail-modal').addEventListener('click', e => {
-        if (e.target.id === 'detail-modal') closeDetailModal();
-      });
-      document.addEventListener('keydown', e => {
-        if (e.key === 'Escape') closeDetailModal();
-      });
+      document.getElementById('detail-modal').addEventListener('click', e => { if (e.target.id === 'detail-modal') closeDetailModal(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetailModal(); });
 
-      // Import actions
       document.getElementById('file-import-input').addEventListener('change', e => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -2182,20 +1840,9 @@ ORDER BY ur.game;`;
         reader.readAsText(file, 'utf-8');
         e.target.value = '';
       });
-
       const dropzone = document.getElementById('dropzone');
-      ['dragenter', 'dragover'].forEach(evName => {
-        dropzone.addEventListener(evName, e => {
-          e.preventDefault();
-          dropzone.classList.add('border-indigo-500', 'bg-indigo-500/10');
-        });
-      });
-      ['dragleave', 'drop'].forEach(evName => {
-        dropzone.addEventListener(evName, e => {
-          e.preventDefault();
-          dropzone.classList.remove('border-indigo-500', 'bg-indigo-500/10');
-        });
-      });
+      ['dragenter', 'dragover'].forEach(evName => dropzone.addEventListener(evName, e => { e.preventDefault(); dropzone.classList.add('border-[#3b82f6]'); }));
+      ['dragleave', 'drop'].forEach(evName => dropzone.addEventListener(evName, e => { e.preventDefault(); dropzone.classList.remove('border-[#3b82f6]'); }));
       dropzone.addEventListener('drop', e => {
         const file = e.dataTransfer?.files?.[0];
         if (!file) return;
@@ -2203,17 +1850,13 @@ ORDER BY ur.game;`;
         reader.onload = ev => parseAndImportText(String(ev.target?.result || ''));
         reader.readAsText(file, 'utf-8');
       });
-
-      document.getElementById('apply-paste-data-btn').addEventListener('click', () => {
-        parseAndImportText(document.getElementById('paste-data-input').value);
-      });
-
+      document.getElementById('apply-paste-data-btn').addEventListener('click', () => parseAndImportText(document.getElementById('paste-data-input').value));
       document.getElementById('download-template-csv-btn').addEventListener('click', downloadTemplateCsv);
-
       document.getElementById('reset-demo-data-btn').addEventListener('click', () => {
         state.campaigns = structuredClone(SAMPLE_CAMPAIGNS);
         state.games = structuredClone(SAMPLE_GAMES);
-        state.selectedCampaignId = 'ALL';
+        state._campaignStatsCache = null;
+        state.selectedCampaignIds.clear();
         state.selectedGameId = SAMPLE_GAMES[0].game_id;
         state.isDemoData = true;
         renderTabs();
@@ -2222,8 +1865,7 @@ ORDER BY ur.game;`;
         showToast('サンプルデータに戻しました', 'info');
       });
 
-      // Account UID quick strip
-      const applyUidAction = async () => {
+      const applyUidAction = () => {
         const val = document.getElementById('uid-input').value.trim();
         state.accountUid = val;
         saveUid();
@@ -2233,31 +1875,9 @@ ORDER BY ur.game;`;
           savePlayedMap();
           state.filters.excludePlayed = true;
           showToast('デモアカウントのプレイ済み4作品を除外設定しました', 'success');
-        } else if (val && PLAYED_WORKER_URL) {
-          showToast(`「${val}」のプレイ済みデータを取得中...`, 'info');
-          try {
-            const url = `${PLAYED_WORKER_URL.replace(/\/$/, '')}/?uid=${encodeURIComponent(val)}`;
-            const res = await fetch(url);
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const data = await res.json();
-            const nextMap = {};
-            for (const item of (data.played || [])) {
-              nextMap[Number(item.game_id)] = {
-                tokuten: item.tokuten === '' || item.tokuten === null ? null : Number(item.tokuten),
-                is_played: true
-              };
-            }
-            state.playedMap = nextMap;
-            state.playedIsDemo = false;
-            savePlayedMap();
-            state.filters.excludePlayed = true;
-            showToast(`「${val}」のプレイ済み ${Object.keys(nextMap).length}作品を自動除外しました`, 'success');
-          } catch (err) {
-            showToast(`プレイ済み取得エラー: ${err.message}`, 'error');
-          }
         } else if (val) {
           state.filters.excludePlayed = true;
-          showToast(`アカウント「${val}」をSQLテンプレートに反映しました（PLAYED_WORKER_URL未設定）`, 'info');
+          showToast(`アカウント「${val}」をSQLテンプレートに反映しました（データ管理タブでCSV取込可）`, 'info');
         } else {
           showToast('アカウント名をクリアしました', 'info');
         }
@@ -2265,24 +1885,13 @@ ORDER BY ur.game;`;
         renderSalesView();
         if (state.activeTab === 'history') renderHistoryView();
       };
-      document.getElementById('apply-uid-btn')?.addEventListener('click', applyUidAction);
-      document.getElementById('uid-input')?.addEventListener('keydown', e => {
-        if (e.key === 'Enter') applyUidAction();
-      });
-      document.getElementById('goto-played-import-btn')?.addEventListener('click', () => {
-        state.activeTab = 'import';
-        renderTabs();
-        updatePlayedSqlView();
-        if (window.lucide) lucide.createIcons();
-      });
+      document.getElementById('apply-uid-btn').addEventListener('click', applyUidAction);
+      document.getElementById('uid-input').addEventListener('keydown', e => { if (e.key === 'Enter') applyUidAction(); });
+      document.getElementById('goto-played-import-btn').addEventListener('click', () => { state.activeTab = 'import'; renderTabs(); updatePlayedSqlView(); if (window.lucide) lucide.createIcons(); });
 
-      // Import played games CSV/JSON
-      const parsePlayedImport = (rawText) => {
+      const parsePlayedImport = rawText => {
         const trimmed = rawText.trim();
-        if (!trimmed) {
-          showToast('プレイ済みデータが空です', 'error');
-          return;
-        }
+        if (!trimmed) { showToast('プレイ済みデータが空です', 'error'); return; }
         try {
           let arr = [];
           if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
@@ -2305,10 +1914,7 @@ ORDER BY ur.game;`;
             if (!gid) continue;
             const playedFlag = r.is_played === undefined ? true : (String(r.is_played).toLowerCase() === 'true' || String(r.is_played) === '1' || String(r.is_played).toLowerCase() === 't');
             if (!playedFlag && (r.tokuten === undefined || r.tokuten === '' || r.tokuten === null)) continue;
-            nextMap[gid] = {
-              tokuten: (r.tokuten !== undefined && r.tokuten !== '' && r.tokuten !== null) ? Number(r.tokuten) : null,
-              is_played: true
-            };
+            nextMap[gid] = { tokuten: (r.tokuten !== undefined && r.tokuten !== '' && r.tokuten !== null) ? Number(r.tokuten) : null, is_played: true };
           }
           const count = Object.keys(nextMap).length;
           if (count === 0) throw new Error('有効な game_id が見つかりませんでした。');
@@ -2326,9 +1932,7 @@ ORDER BY ur.game;`;
         }
       };
 
-      document.getElementById('apply-played-paste-btn').addEventListener('click', () => {
-        parsePlayedImport(document.getElementById('played-paste-input').value);
-      });
+      document.getElementById('apply-played-paste-btn').addEventListener('click', () => parsePlayedImport(document.getElementById('played-paste-input').value));
       document.getElementById('load-demo-played-btn').addEventListener('click', () => {
         state.playedMap = { ...DEMO_PLAYED_MAP };
         state.playedIsDemo = true;
@@ -2338,7 +1942,7 @@ ORDER BY ur.game;`;
         state.activeTab = 'sales';
         renderTabs();
         renderSalesView();
-        showToast('デモ用プレイ済み4作品を読み込み、除外ONにしました', 'success');
+        showToast('デモ用プレイ済み4作品を読み込みました', 'success');
       });
       document.getElementById('clear-played-btn').addEventListener('click', () => {
         state.playedMap = {};
@@ -2350,7 +1954,6 @@ ORDER BY ur.game;`;
         showToast('プレイ済み登録をクリアしました', 'info');
       });
 
-      // Copy SQL buttons
       document.querySelectorAll('.copy-sql-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const target = document.getElementById(btn.dataset.copyTarget);
@@ -2359,21 +1962,33 @@ ORDER BY ur.game;`;
       });
     }
 
+
     async function tryAutoLoadHostedData() {
       if (location.protocol === 'file:') return;
       try {
-        const res = await fetch('./data/sales.json', { cache: 'no-cache' });
+        const res = await fetch('./data/sales.json?t=' + Date.now());
         if (!res.ok) return;
-        const payload = await res.json();
-        const records = Array.isArray(payload) ? payload : (payload.records || []);
-        if (records.length > 0) {
-          ingestFlatRecords(records);
-          showToast('最新の批評空間セールデータを自動読み込みしました', 'success');
+        const json = await res.json();
+        const records = Array.isArray(json) ? json : (json.records || json.data || []);
+        if (!Array.isArray(records) || records.length === 0) return;
+        if (json.reference_date || json.updated_at) {
+          const refStr = String(json.reference_date || json.updated_at).slice(0, 10);
+          if (/^\d{4}-\d{2}-\d{2}$/.test(refStr)) {
+            REFERENCE_DATE_STR = refStr;
+            REFERENCE_DATE = new Date(refStr + 'T00:00:00');
+          }
         }
-      } catch (e) { /* fallback to built-in demo data */ }
+        ingestFlatRecords(records);
+        const badge = document.getElementById('data-source-badge');
+        if (badge) {
+          badge.textContent = '実データ適用中 (' + REFERENCE_DATE_STR + ')';
+          badge.className = 'tag tag-lowest';
+        }
+      } catch (err) {
+        console.warn('Auto-load sales.json skipped:', err);
+      }
     }
 
-    // Init
     window.addEventListener('DOMContentLoaded', () => {
       initEvents();
       renderTabs();
