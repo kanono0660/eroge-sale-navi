@@ -304,7 +304,6 @@
               </label>
             </div>
             <div class="flex items-center gap-1.5">
-              <button type="button" id="copy-filter-url-btn" class="db-btn px-2.5 py-1 text-[11px] font-medium text-[#60a5fa] border-[#264b7d] bg-[#132036] hover:bg-[#1a2c4a]">条件URLコピー</button>
               <button type="button" id="reset-filters-btn" class="db-btn px-2.5 py-1 text-[11px] font-medium">条件リセット</button>
               <button type="button" id="export-csv-btn" class="db-btn px-2.5 py-1 text-[11px] font-medium text-[#4ade80] border-[#27593d] bg-[#14291e] hover:bg-[#1a3627] hidden">CSV出力</button>
             </div>
@@ -1566,7 +1565,6 @@ ORDER BY cl.start_timestamp DESC;</pre>
               ${storeLink ? `<a href="${escapeHtml(storeLink.url)}" target="_blank" rel="noopener noreferrer" class="rounded-[3px] border border-[#1f543a] bg-[#132e22] flex-1 md:flex-none text-center px-3 py-2 md:py-1.5 text-[12px] font-semibold text-[#4ade80] hover:bg-[#1a3e2e]">${escapeHtml(storeLink.label)}で購入 ↗</a>` : ''}
               <a href="${getGamePageUrl(game.game_id)}" target="_blank" rel="noopener noreferrer" class="db-btn flex-1 md:flex-none text-center px-3 py-2 md:py-1.5 text-[12px] font-semibold">批評空間で見る ↗</a>
               <button type="button" id="history-wish-btn" class="db-btn px-3 py-1.5 text-[12px] font-semibold ${wished ? 'border-[#d97706] bg-[#33260b] text-[#fde68a]' : ''}">${wished ? 'ブックマーク済' : 'ブックマーク'}</button>
-              <button type="button" id="history-copy-url-btn" class="db-btn px-3 py-1.5 text-[12px] font-semibold text-[#60a5fa] border-[#264b7d] bg-[#132036] hover:bg-[#1a2c4a]">URLコピー</button>
             </div>
           </div>
 
@@ -1627,13 +1625,6 @@ ORDER BY cl.start_timestamp DESC;</pre>
           renderSalesView();
           window.scrollTo({ top: 0, behavior: 'smooth' });
           showToast(`ブランド「${game.brandname}」で絞り込みました`, 'info');
-        });
-      }
-      const hCopyBtn = document.getElementById('history-copy-url-btn');
-      if (hCopyBtn) {
-        hCopyBtn.addEventListener('click', () => {
-          const shareUrl = `${location.origin}${location.pathname}?game=${game.game_id}`;
-          copyText(shareUrl, '作品ページのURLをコピーしました');
         });
       }
       document.getElementById('history-wish-btn').addEventListener('click', () => {
@@ -1929,27 +1920,6 @@ ORDER BY cl.start_timestamp DESC;</pre>
         showToast('絞り込み条件をリセットしました');
       });
 
-      const copyFilterBtn = document.getElementById('copy-filter-url-btn');
-      if (copyFilterBtn) {
-        copyFilterBtn.addEventListener('click', () => {
-          const params = new URLSearchParams();
-          const f = state.filters;
-          if (f.query.trim()) params.set('q', f.query.trim());
-          if (f.storeFilter && f.storeFilter !== 'all') params.set('store', f.storeFilter);
-          if (f.maxPrice > 0) params.set('maxPrice', String(f.maxPrice));
-          if (f.minMedian > 0) params.set('median', String(f.minMedian));
-          if (f.minCount2 > 0) params.set('count', String(f.minCount2));
-          if (state.sortBy && state.sortBy !== 'priority') params.set('sort', state.sortBy);
-          if (f.newLowestOnly) params.set('newLow', '1');
-          if (f.lowestOnly) params.set('low', '1');
-          if (f.staleOnly) params.set('stale', '1');
-          if (f.firstSaleOnly) params.set('first', '1');
-          if (!f.includeBundles) params.set('bundle', '0');
-          const qs = params.toString();
-          const shareUrl = `${location.origin}${location.pathname}${qs ? '?' + qs : ''}`;
-          copyText(shareUrl, '絞り込み条件のURLをコピーしました');
-        });
-      }
       document.getElementById('export-csv-btn').addEventListener('click', exportFilteredCsv);
 
       const hInput = document.getElementById('history-search-input');
@@ -2124,78 +2094,6 @@ ORDER BY cl.start_timestamp DESC;</pre>
     }
 
 
-    function applyUrlParams() {
-      const params = new URLSearchParams(location.search);
-      if ([...params.keys()].length === 0) return;
-
-      const gameParam = params.get('game');
-      if (gameParam) {
-        const gid = Number(gameParam);
-        if (gid && state.games.some(g => g.game_id === gid)) {
-          state.selectedGameId = gid;
-          state.activeTab = 'history';
-          renderTabs();
-          renderHistoryView();
-          return;
-        }
-      }
-
-      const f = state.filters;
-      if (params.has('q')) {
-        f.query = params.get('q') || '';
-        const inp = document.getElementById('sales-search-input');
-        if (inp) inp.value = f.query;
-      }
-      if (params.has('store')) {
-        const st = params.get('store');
-        if (st === 'fanza' || st === 'dlsite' || st === 'all') {
-          f.storeFilter = st;
-          const el = document.getElementById('store-filter-select');
-          if (el) el.value = st;
-        }
-      }
-      if (params.has('maxPrice')) {
-        const mp = Number(params.get('maxPrice'));
-        if (!isNaN(mp) && mp >= 0) {
-          f.maxPrice = mp;
-          const el = document.getElementById('price-filter-select');
-          if (el) el.value = String(mp);
-        }
-      }
-      if (params.has('median')) {
-        const md = Number(params.get('median'));
-        if (!isNaN(md) && md >= 0) {
-          f.minMedian = md;
-          const el = document.getElementById('median-filter-select');
-          if (el) el.value = String(md);
-        }
-      }
-      if (params.has('count')) {
-        const ct = Number(params.get('count'));
-        if (!isNaN(ct) && ct >= 0) {
-          f.minCount2 = ct;
-          const el = document.getElementById('count-filter-select');
-          if (el) el.value = String(ct);
-        }
-      }
-      if (params.has('sort')) {
-        const srt = params.get('sort');
-        if (['priority', 'count_desc', 'median_desc'].includes(srt)) {
-          state.sortBy = srt;
-          const el = document.getElementById('sales-sort-select');
-          if (el) el.value = srt;
-        }
-      }
-      if (params.get('newLow') === '1') f.newLowestOnly = true;
-      if (params.get('low') === '1') f.lowestOnly = true;
-      if (params.get('stale') === '1') f.staleOnly = true;
-      if (params.get('first') === '1') f.firstSaleOnly = true;
-      if (params.get('bundle') === '0') f.includeBundles = false;
-
-      state.displayLimit = 60;
-      renderSalesView();
-    }
-
     async function tryAutoLoadHostedData() {
       const container = document.getElementById('sales-results-container');
       const banner = document.getElementById('demo-banner');
@@ -2221,7 +2119,6 @@ ORDER BY cl.start_timestamp DESC;</pre>
           }
         }
         ingestFlatRecords(records);
-        applyUrlParams();
         if (badge) {
           badge.textContent = '更新日: ' + REFERENCE_DATE_STR;
           badge.className = 'tag tag-lowest';
