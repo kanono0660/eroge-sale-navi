@@ -244,7 +244,7 @@
             <button type="button" data-filter="lowestOnly" class="filter-chip chip-btn">最安値（タイ含む）</button>
             <button type="button" data-filter="staleOnly" class="filter-chip chip-btn"><span id="stale-chip-label">1年以上ぶり</span></button>
             <button type="button" data-filter="firstSaleOnly" class="filter-chip chip-btn">初セール</button>
-            <button type="button" data-filter="wishlistOnly" class="filter-chip chip-btn">ウォッチ中</button>
+            <button type="button" data-filter="wishlistOnly" class="filter-chip chip-btn">ブックマーク</button>
             <button type="button" data-filter="excludePlayed" class="filter-chip chip-btn hidden" style="display:none !important"><span id="exclude-played-label">プレイ済みを除く</span></button>
             <button type="button" id="toggle-bundle-btn" class="chip-btn"><span id="toggle-bundle-label">まとめ買い: 含む（1本換算）</span></button>
           </div>
@@ -1206,7 +1206,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
                     return `
                       <tr class="cursor-pointer" data-open-modal="${a.game.game_id}">
                         <td class="text-center">
-                          <button type="button" data-toggle-wish="${a.game.game_id}" class="p-1 ${wished ? 'text-[#fbbf24]' : 'text-[#4e5768] hover:text-[#9aa4b5]'}" title="ウォッチリスト切替">
+                          <button type="button" data-toggle-wish="${a.game.game_id}" class="p-1 ${wished ? 'text-[#fbbf24]' : 'text-[#4e5768] hover:text-[#9aa4b5]'}" title="ブックマーク切替">
                             <i data-lucide="bookmark" class="h-3.5 w-3.5 ${wished ? 'fill-[#fbbf24]' : ''}"></i>
                           </button>
                         </td>
@@ -1258,7 +1258,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
                         <div class="text-[11px] text-[#8d97a8] truncate">${escapeHtml(a.targetSale.store)} · ${escapeHtml(a.game.brandname)}</div>
                         <h3 class="text-[13.5px] font-bold text-white leading-snug line-clamp-2">${escapeHtml(a.game.gamename)}</h3>
                       </div>
-                      <button type="button" data-toggle-wish="${a.game.game_id}" class="shrink-0 p-1 ${wished ? 'text-[#fbbf24]' : 'text-[#4e5768]'}" title="ウォッチリスト切替">
+                      <button type="button" data-toggle-wish="${a.game.game_id}" class="shrink-0 p-1 ${wished ? 'text-[#fbbf24]' : 'text-[#4e5768]'}" title="ブックマーク切替">
                         <i data-lucide="bookmark" class="h-4 w-4 ${wished ? 'fill-[#fbbf24]' : ''}"></i>
                       </button>
                     </div>
@@ -1300,8 +1300,8 @@ ORDER BY cl.start_timestamp DESC;</pre>
         btn.addEventListener('click', e => {
           e.stopPropagation();
           const gid = Number(btn.dataset.toggleWish);
-          if (state.wishlist.has(gid)) { state.wishlist.delete(gid); showToast('ウォッチリストから外しました'); }
-          else { state.wishlist.add(gid); showToast('ウォッチリストに追加しました', 'success'); }
+          if (state.wishlist.has(gid)) { state.wishlist.delete(gid); showToast('ブックマークから外しました'); }
+          else { state.wishlist.add(gid); showToast('ブックマークに追加しました', 'success'); }
           saveWishlist();
           renderSalesView();
         });
@@ -1511,7 +1511,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
             <div class="flex flex-wrap items-center gap-1.5 w-full md:w-auto shrink-0">
               ${storeLink ? `<a href="${escapeHtml(storeLink.url)}" target="_blank" rel="noopener noreferrer" class="rounded-[3px] border border-[#1f543a] bg-[#132e22] flex-1 md:flex-none text-center px-3 py-2 md:py-1.5 text-[12px] font-semibold text-[#4ade80] hover:bg-[#1a3e2e]">${escapeHtml(storeLink.label)}で購入 ↗</a>` : ''}
               <a href="${getGamePageUrl(game.game_id)}" target="_blank" rel="noopener noreferrer" class="db-btn flex-1 md:flex-none text-center px-3 py-2 md:py-1.5 text-[12px] font-semibold">批評空間で見る ↗</a>
-              <button type="button" id="history-wish-btn" class="db-btn px-3 py-1.5 text-[12px] font-semibold ${wished ? 'border-[#d97706] bg-[#33260b] text-[#fde68a]' : ''}">${wished ? 'ウォッチ中' : 'ウォッチに追加'}</button>
+              <button type="button" id="history-wish-btn" class="db-btn px-3 py-1.5 text-[12px] font-semibold ${wished ? 'border-[#d97706] bg-[#33260b] text-[#fde68a]' : ''}">${wished ? 'ブックマーク済' : 'ブックマーク'}</button>
             </div>
           </div>
 
@@ -1561,8 +1561,8 @@ ORDER BY cl.start_timestamp DESC;</pre>
       `;
 
       document.getElementById('history-wish-btn').addEventListener('click', () => {
-        if (state.wishlist.has(game.game_id)) { state.wishlist.delete(game.game_id); showToast('ウォッチリストから外しました'); }
-        else { state.wishlist.add(game.game_id); showToast('ウォッチリストに追加しました', 'success'); }
+        if (state.wishlist.has(game.game_id)) { state.wishlist.delete(game.game_id); showToast('ブックマークから外しました'); }
+        else { state.wishlist.add(game.game_id); showToast('ブックマークに追加しました', 'success'); }
         saveWishlist();
         renderHistoryView();
       });
