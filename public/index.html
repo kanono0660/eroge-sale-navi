@@ -800,6 +800,10 @@ ORDER BY ur.game;`;
       return Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
     }
 
+    function safeHttpUrl(u) {
+      return (u && /^https?:\/\//i.test(String(u))) ? String(u) : '';
+    }
+
     function getGamePageUrl(gameId) {
       return `https://erogamescape.org/~ap2/ero/toukei_kaiseki/game.php?game=${encodeURIComponent(gameId)}`;
     }
@@ -1300,6 +1304,7 @@ ORDER BY ur.game;`;
                             <a href="${getGamePageUrl(a.game.game_id)}" target="_blank" rel="noopener noreferrer" data-ext-link="1" title="批評空間の作品ページを開く" class="shrink-0 inline-flex items-center justify-center rounded-md p-0.5 text-slate-400 hover:bg-indigo-500/20 hover:text-indigo-300 transition">
                               <i data-lucide="external-link" class="h-3.5 w-3.5"></i>
                             </a>
+                            ${safeHttpUrl(a.targetSale.sale_url) ? `<a href="${escapeHtml(safeHttpUrl(a.targetSale.sale_url))}" target="_blank" rel="noopener noreferrer" data-ext-link="1" title="ストア購入ページを開く" class="shrink-0 inline-flex items-center gap-0.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/25 transition">購入↗</a>` : ''}
                           </div>
                           <div class="text-xs text-slate-400">${escapeHtml(a.game.brandname)} ・ ${escapeHtml(a.game.sellday || '—')}</div>
                         </td>
@@ -1634,6 +1639,10 @@ ORDER BY ur.game;`;
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
+            ${a.targetSale && safeHttpUrl(a.targetSale.sale_url) ? `<a href="${escapeHtml(safeHttpUrl(a.targetSale.sale_url))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/20 px-3.5 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30 transition">
+              <i data-lucide="shopping-cart" class="h-4 w-4"></i>
+              <span>購入ページを開く</span>
+            </a>` : ''}
             <a href="${getGamePageUrl(game.game_id)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-600 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-700 transition">
               <i data-lucide="external-link" class="h-4 w-4"></i>
               <span>批評空間で見る</span>
@@ -1866,6 +1875,7 @@ ORDER BY ur.game;`;
           bundle_note: r.bundle_note || bInfo.bundle_note,
           start_date: String(r.start_date || '').slice(0, 10),
           end_date: String(r.end_date || '').slice(0, 10),
+          sale_url: (r.sale_url && String(r.sale_url).startsWith('http')) ? String(r.sale_url) : '',
           is_active: isActive
         });
 

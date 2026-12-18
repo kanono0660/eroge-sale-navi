@@ -57,7 +57,7 @@ for i in range(0, len(gids), chunk_size):
     chunk = ",".join(str(x) for x in gids[i:i+chunk_size])
     rows = run_sql(f"""
 SELECT gl.id AS game_id, gl.gamename, bl.brandname, COALESCE(gl.median,0) AS median, COALESCE(gl.count2,0) AS count2,
-  gl.sellday, cl.id AS campaign_id, cl.name AS campaign_name, COALESCE(sl.name,'') AS store, cg.content,
+  gl.sellday, cl.id AS campaign_id, cl.name AS campaign_name, COALESCE(sl.name,'') AS store, cg.content, COALESCE(cg.url,'') AS sale_url,
   TO_CHAR(cl.start_timestamp,'YYYY-MM-DD') AS start_date, TO_CHAR(cl.end_timestamp,'YYYY-MM-DD') AS end_date,
   CASE WHEN cl.end_timestamp >= CURRENT_TIMESTAMP THEN 'true' ELSE 'false' END AS is_active
 FROM campaign_game cg JOIN campaignlist cl ON cl.id = cg.campaign JOIN gamelist gl ON gl.id = cg.game
@@ -75,7 +75,7 @@ WHERE cg.game IN ({chunk}) ORDER BY cl.start_timestamp DESC;
             "sellday": r["sellday"], "list_price": lp, "campaign_id": r["campaign_id"],
             "campaign_name": r["campaign_name"], "store": r["store"] or "不明",
             "sale_price": sp, "start_date": r["start_date"], "end_date": r["end_date"],
-            "is_active": r["is_active"] == "true"
+            "is_active": r["is_active"] == "true", **({"sale_url": r["sale_url"].strip()} if (r.get("sale_url") or "").startswith("http") else {})
         })
     print(f"Batch {i//chunk_size+1}/{(len(gids)+chunk_size-1)//chunk_size}: +{len(rows)} rows")
     time.sleep(0.3)
