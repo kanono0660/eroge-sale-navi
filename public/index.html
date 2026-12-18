@@ -1975,7 +1975,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
           const refStr = String(json.reference_date || json.updated_at).slice(0, 10);
           if (/^\d{4}-\d{2}-\d{2}$/.test(refStr)) {
             REFERENCE_DATE_STR = refStr;
-            REFERENCE_DATE = new Date(refStr + 'T00:00:00');
+            
           }
         }
         ingestFlatRecords(records);
