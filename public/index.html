@@ -965,6 +965,9 @@ ORDER BY cl.start_timestamp DESC;</pre>
 
     function getBadgesHtml(a, staleDays = 365) {
       const badges = [];
+      if (a.game && a.game.r18_patch && (!a.targetSale || String(a.targetSale.store || '').toLowerCase().includes('steam'))) {
+        badges.push('<span class="tag" style="border-color:#7c3aed;background:#251838;color:#c4b5fd;">R18パッチ有</span>');
+      }
       if (a.isNewLowest) {
         badges.push('<span class="tag tag-newlow">最安値更新</span>');
       } else if (a.isFirstSale) {
@@ -1790,7 +1793,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
       return result;
     }
 
-    function ingestFlatRecords(records, writersMap = {}) {
+    function ingestFlatRecords(records, writersMap = {}, r18Map = {}) {
       if (!Array.isArray(records) || records.length === 0) throw new Error('有効なレコードが見つかりませんでした。');
       const gameMap = new Map();
       const campaignMap = new Map();
@@ -1810,6 +1813,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
             list_price: (r.list_price !== null && r.list_price !== undefined && r.list_price !== '' && Number(r.list_price) > 0) ? Number(r.list_price) : null,
             dmm: r.dmm || '', dlsite_id: r.dlsite_id || '', dlsite_domain: r.dlsite_domain || 'pro', steam: r.steam || '',
             writers: Array.isArray(writersMap[String(gid)]) ? writersMap[String(gid)] : (r.writers ? String(r.writers).split(',').map(x => x.trim()).filter(Boolean) : []),
+            r18_patch: Boolean(r18Map && r18Map[String(gid)]),
             sales: []
           });
         }
@@ -2215,7 +2219,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
             REFERENCE_DATE_STR = refStr;
           }
         }
-        ingestFlatRecords(records, json.writers || {});
+        ingestFlatRecords(records, json.writers || {}, json.r18_patches || {});
         if (badge) {
           badge.textContent = '更新日: ' + REFERENCE_DATE_STR;
           badge.className = 'tag tag-lowest';

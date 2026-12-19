@@ -144,3 +144,10 @@ try:
     subprocess.run(["python3", "scripts/fetch_steam.py"], check=False)
 except Exception as _e:
     print("steam hook skipped:", _e)
+
+
+try:
+    import subprocess, sys
+    subprocess.run([sys.executable, 'scripts/fetch_r18_patches.py'], check=False)
+except Exception as _e:
+    print('r18 patch skip:', _e)
