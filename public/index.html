@@ -762,10 +762,12 @@ ORDER BY cl.start_timestamp DESC;</pre>
       return `https://erogamescape.org/~ap2/ero/toukei_kaiseki/game.php?game=${encodeURIComponent(gameId)}`;
     }
     function getStorePurchaseUrl(game, targetSale) {
-      const u = safeHttpUrl(targetSale.sale_url);
-      const ul = u.toLowerCase();
-      const lbl = ul.includes('steampowered.com') ? 'Steam' : ul.includes('dlsite.com') ? 'DLsite' : (ul.includes('dmm.co.jp') || ul.includes('fanza')) ? 'FANZA' : 'ストア';
-      return { label: lbl, url: u };
+      if (targetSale && safeHttpUrl(targetSale.sale_url)) {
+        const u = safeHttpUrl(targetSale.sale_url);
+        const ul = u.toLowerCase();
+        const lbl = ul.includes('steampowered.com') ? 'Steam' : ul.includes('dlsite.com') ? 'DLsite' : (ul.includes('dmm.co.jp') || ul.includes('fanza')) ? 'FANZA' : 'ストア';
+        return { label: lbl, url: u };
+      }
       const st = String(targetSale?.store || '').toLowerCase();
       if (st.includes('dlsite') && game.dlsite_id) {
         return { label: 'DLsite', url: `https://www.dlsite.com/${game.dlsite_domain || 'pro'}/work/=/product_id/${encodeURIComponent(game.dlsite_id)}.html` };
