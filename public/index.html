@@ -1259,7 +1259,6 @@ ORDER BY cl.start_timestamp DESC;</pre>
                         <td class="text-right num text-[12px] text-[#9aa4b5]">${Number(a.game.count2 || 0).toLocaleString('ja-JP')}</td>
                         <td class="text-right num whitespace-nowrap">
                           <div class="font-bold text-white">${formatPrice(a.targetSale.sale_price)}</div>
-                          ${a.discountRate > 0 ? `<div class="text-[10.5px] font-semibold text-[#4ade80]">-${a.discountRate}%</div>` : ''}
                         </td>
                         <td class="text-right num whitespace-nowrap">
                           <div class="font-medium ${a.isNewLowest ? 'text-[#fbbf24]' : 'text-[#d6dce6]'}">${formatPrice(a.allTimeMinSale?.sale_price)}</div>
@@ -1307,7 +1306,6 @@ ORDER BY cl.start_timestamp DESC;</pre>
                     <div class="flex items-baseline justify-between num">
                       <div>
                         <span class="text-[17px] font-bold text-white">${formatPrice(a.targetSale.sale_price)}</span>
-                        ${a.discountRate > 0 ? `<span class="ml-1 text-[11px] font-semibold text-[#4ade80]">-${a.discountRate}%</span>` : ''}
                       </div>
                       <span class="text-[12px] text-[#a0aab9]">中央値 <strong class="text-white">${a.game.median ?? '—'}</strong> <span class="text-[11px]">(${Number(a.game.count2 || 0).toLocaleString('ja-JP')})</span></span>
                     </div>
