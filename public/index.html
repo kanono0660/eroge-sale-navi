@@ -811,15 +811,16 @@ ORDER BY cl.start_timestamp DESC;</pre>
       if (!stores.length) return '';
       const primary = stores[0];
       const others = stores.slice(1);
+      const isCard = !isModal && stores.length === 2;
       const primaryCls = isModal
         ? 'rounded-[3px] border border-[#1f543a] bg-[#132e22] flex-1 md:flex-none text-center px-3 py-2 md:py-1.5 text-[12px] font-semibold text-[#4ade80] hover:bg-[#1a3e2e] whitespace-nowrap'
-        : 'rounded-[3px] border border-[#1f543a] bg-[#132e22] flex-1 md:flex-none text-center px-2.5 sm:px-3 py-2 md:py-1.5 text-[11.5px] sm:text-[12px] font-semibold text-[#4ade80] hover:bg-[#1a3e2e] whitespace-nowrap';
+        : `rounded-[3px] border border-[#1f543a] bg-[#132e22] text-center px-2.5 py-2 md:py-1.5 text-[11.5px] sm:text-[12px] font-semibold text-[#4ade80] hover:bg-[#1a3e2e] whitespace-nowrap${isCard ? ' col-span-2 order-first' : ''}`;
       const primaryPrice = primary.price != null ? ` (${formatPrice(primary.price)})` : '';
       let html = `<a href="${escapeHtml(primary.url)}" target="_blank" rel="noopener noreferrer" class="${primaryCls}">${escapeHtml(primary.label)}で購入${others.length ? primaryPrice : ''} ↗</a>`;
       if (others.length) {
         html += others.map(o => {
           const pTxt = o.price != null ? ` (${formatPrice(o.price)})` : '';
-          return `<a href="${escapeHtml(o.url)}" target="_blank" rel="noopener noreferrer" class="db-btn flex-1 md:flex-none text-center px-2.5 py-2 md:py-1.5 text-[11.5px] font-semibold text-[#c3cbd9] hover:text-white whitespace-nowrap">${escapeHtml(o.label)}${pTxt} ↗</a>`;
+          return `<a href="${escapeHtml(o.url)}" target="_blank" rel="noopener noreferrer" class="db-btn text-center px-2.5 py-2 md:py-1.5 text-[11.5px] font-semibold text-[#c3cbd9] hover:text-white whitespace-nowrap">${escapeHtml(o.label)}${pTxt} ↗</a>`;
         }).join('');
       }
       return html;
@@ -1371,8 +1372,8 @@ ORDER BY cl.start_timestamp DESC;</pre>
                       <span>最安: <strong class="text-[#d6dce6]">${formatPrice(a.allTimeMinSale?.sale_price)}</strong></span>
                       <span>${a.isFirstSale ? '初セール' : formatDuration(a.daysSinceLastSale)}</span>
                     </div>
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      <a href="${getGamePageUrl(a.game.game_id)}" target="_blank" rel="noopener noreferrer" data-ext-link="1" class="whitespace-nowrap shrink-0 db-btn flex-1 text-center py-1 text-[11px] font-semibold">批評空間 ↗</a>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      <a href="${getGamePageUrl(a.game.game_id)}" target="_blank" rel="noopener noreferrer" data-ext-link="1" class="whitespace-nowrap shrink-0 db-btn text-center py-1 text-[11px] font-semibold">批評空間 ↗</a>
                       ${renderStoreButtonsHtml(a.game, a.targetSale, false)}
                     </div>
                   </div>
