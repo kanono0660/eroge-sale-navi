@@ -32,7 +32,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ -f public/data/sales.json ]; then
-            git add public/data/sales.json
+            git add public/data/sales.json scripts/steam_jp_cache.json scripts/steam_r18_cache.json
           else
             echo "No sales.json generated, skipping commit"
             exit 0
