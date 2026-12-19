@@ -965,8 +965,11 @@ ORDER BY cl.start_timestamp DESC;</pre>
 
     function getBadgesHtml(a, staleDays = 365) {
       const badges = [];
-      if (a.game && a.game.r18_patch && (!a.targetSale || String(a.targetSale.store || '').toLowerCase().includes('steam'))) {
+      const isSteamView = a.targetSale && String(a.targetSale.store || '').toLowerCase().includes('steam');
+      if (a.game && a.game.r18_patch && (!a.targetSale || isSteamView)) {
         badges.push('<span class="tag" style="border-color:#7c3aed;background:#251838;color:#c4b5fd;">R18パッチ有</span>');
+      } else if (isSteamView) {
+        badges.push('<span class="tag tag-muted">R18パッチ無</span>');
       }
       if (a.isNewLowest) {
         badges.push('<span class="tag tag-newlow">最安値更新</span>');
