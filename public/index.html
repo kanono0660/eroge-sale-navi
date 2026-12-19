@@ -1258,8 +1258,8 @@ ORDER BY cl.start_timestamp DESC;</pre>
                         </td>
                         <td class="text-right num text-[12px] text-[#9aa4b5]">${Number(a.game.count2 || 0).toLocaleString('ja-JP')}</td>
                         <td class="text-right num whitespace-nowrap">
-                          <span class="font-bold text-white">${formatPrice(a.targetSale.sale_price)}</span>
-                          ${a.discountRate > 0 ? `<span class="ml-1 text-[11px] font-semibold text-[#4ade80]">-${a.discountRate}%</span>` : ''}
+                          <div class="font-bold text-white">${formatPrice(a.targetSale.sale_price)}</div>
+                          ${a.discountRate > 0 ? `<div class="text-[10.5px] font-semibold text-[#4ade80]">-${a.discountRate}%</div>` : ''}
                         </td>
                         <td class="text-right num whitespace-nowrap">
                           <div class="font-medium ${a.isNewLowest ? 'text-[#fbbf24]' : 'text-[#d6dce6]'}">${formatPrice(a.allTimeMinSale?.sale_price)}</div>
