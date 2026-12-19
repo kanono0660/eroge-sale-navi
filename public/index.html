@@ -2139,7 +2139,23 @@ ORDER BY cl.start_timestamp DESC;</pre>
         const res = await fetch('./data/sales.json?t=' + Date.now());
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const json = await res.json();
-        const records = Array.isArray(json) ? json : (json.records || json.data || []);
+        let records = [];
+        if (json && json.v === 2 && json.games && json.camps && Array.isArray(json.rows)) {
+          records = json.rows.map(row => {
+            const g = json.games[String(row[0])] || [];
+            const c = json.camps[String(row[1])] || [];
+            return {
+              game_id: row[0], gamename: g[0] || '', brandname: g[1] || '',
+              median: g[2], count2: g[3] || 0, sellday: g[4] || '', list_price: g[5],
+              dmm: g[6] || '', dlsite_id: g[7] || '', dlsite_domain: g[8] || 'pro', steam: g[9] || '',
+              campaign_id: row[1], campaign_name: c[0] || '', store: c[1] || '',
+              start_date: c[2] || '', end_date: c[3] || '', is_active: c[4] === 1,
+              sale_price: row[2], sale_url: row[3] || ''
+            };
+          });
+        } else {
+          records = Array.isArray(json) ? json : (json.records || json.data || []);
+        }
         if (!Array.isArray(records) || records.length === 0) throw new Error('empty records');
         if (json.reference_date || json.updated_at) {
           const refStr = String(json.reference_date || json.updated_at).slice(0, 10);

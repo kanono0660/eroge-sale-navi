@@ -122,7 +122,19 @@ for i in range(0, len(gids), 1500):
                 lst.append(wname)
     time.sleep(4.0)
 print(f"Writers mapped for {len(writers)} games")
-json.dump({"updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(), "count": len(records), "writers": writers, "records": records}, open(out, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+
+# Compact v2 format (zero data loss, ~80% smaller)
+games_m, camps_m, rows_m = {}, {}, []
+for r in records:
+    gid_s, cid_s = str(r["game_id"]), str(r["campaign_id"])
+    if gid_s not in games_m:
+        games_m[gid_s] = [r.get("gamename",""), r.get("brandname",""), r.get("median"), r.get("count2",0), r.get("sellday",""), r.get("list_price"), r.get("dmm",""), r.get("dlsite_id",""), r.get("dlsite_domain",""), r.get("steam","")]
+    if cid_s not in camps_m:
+        camps_m[cid_s] = [r.get("campaign_name",""), r.get("store",""), r.get("start_date",""), r.get("end_date",""), 1 if r.get("is_active") else 0]
+    u = r.get("sale_url","")
+    rows_m.append([int(gid_s), cid_s, r.get("sale_price"), u] if u else [int(gid_s), cid_s, r.get("sale_price")])
+json.dump({"v": 2, "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(), "count": len(rows_m), "writers": writers, "games": games_m, "camps": camps_m, "rows": rows_m}, open(out, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+
 active_camps = len({r["campaign_id"] for r in records if r["is_active"]})
 active_games = len({r["game_id"] for r in records if r["is_active"]})
 print(f"SAVED: {len(records)} rows / {active_games} active games / {active_camps} active campaigns")
