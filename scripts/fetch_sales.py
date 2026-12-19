@@ -62,7 +62,7 @@ print("Popular active games (count2>=30):", len(gids))
 
 # 2. 各作品の開催中＋過去セール履歴を分割取得（10秒制限回避）
 records = []
-chunk_size = 120
+chunk_size = 350
 for i in range(0, len(gids), chunk_size):
     chunk = ",".join(str(x) for x in gids[i:i+chunk_size])
     rows = run_sql(f"""
@@ -88,7 +88,7 @@ WHERE cg.game IN ({chunk}) ORDER BY cl.start_timestamp DESC;
             "is_active": r["is_active"] == "true", **({"dmm": r["dmm"].strip()} if r.get("dmm","").strip() else {}), **({"dlsite_id": r["dlsite_id"].strip(), "dlsite_domain": (r.get("dlsite_domain") or "pro").strip()} if r.get("dlsite_id","").strip() else {}), **({"steam": r["steam"].strip()} if r.get("steam","").strip().isdigit() else {}), **({"sale_url": r["sale_url"].strip()} if (r.get("sale_url") or "").startswith("http") else {})
         })
     print(f"Batch {i//chunk_size+1}/{(len(gids)+chunk_size-1)//chunk_size}: +{len(rows)} rows")
-    time.sleep(2.0)
+    time.sleep(4.0)
 
 out = os.path.join("public", "data", "sales.json")
 os.makedirs(os.path.dirname(out), exist_ok=True)
@@ -110,7 +110,7 @@ for gid, rs in by_g.items():
 records = slim
 # 3. シナリオライター取得 (shokushu.shubetu = 2)
 writers = {}
-for i in range(0, len(gids), 300):
+for i in range(0, len(gids), 1500):
     chunk = ",".join(str(x) for x in gids[i:i+300])
     wrows = run_sql(f"SELECT s.game AS game_id, c.name AS writer FROM shokushu s JOIN createrlist c ON c.id = s.creater WHERE s.shubetu = 2 AND s.game IN ({chunk});")
     for wr in wrows:
@@ -120,7 +120,7 @@ for i in range(0, len(gids), 300):
             lst = writers.setdefault(gid_s, [])
             if wname not in lst:
                 lst.append(wname)
-    time.sleep(2.0)
+    time.sleep(4.0)
 print(f"Writers mapped for {len(writers)} games")
 json.dump({"updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(), "count": len(records), "writers": writers, "records": records}, open(out, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 active_camps = len({r["campaign_id"] for r in records if r["is_active"]})
