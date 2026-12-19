@@ -781,6 +781,50 @@ ORDER BY cl.start_timestamp DESC;</pre>
       return null;
     }
 
+    function getAllStorePurchaseUrls(game, targetSale) {
+      const list = [];
+      const seen = new Set();
+      const activeByStore = {};
+      (game.sales || []).forEach(sl => {
+        if (!sl.is_active) return;
+        const st = String(sl.store || '').toLowerCase();
+        const k = st.includes('steam') ? 'Steam' : st.includes('dlsite') ? 'DLsite' : (st.includes('fanza') || st.includes('dmm')) ? 'FANZA' : '';
+        if (k && (activeByStore[k] == null || sl.sale_price < activeByStore[k])) {
+          activeByStore[k] = sl.sale_price;
+        }
+      });
+      const push = (label, url, isPrimary) => {
+        if (!url || seen.has(label)) return;
+        seen.add(label);
+        list.push({ label, url, price: activeByStore[label] ?? null, isPrimary: Boolean(isPrimary) });
+      };
+      const primary = getStorePurchaseUrl(game, targetSale);
+      if (primary) push(primary.label, primary.url, true);
+      if (game.dmm) push('FANZA', `https://dlsoft.dmm.co.jp/detail/${encodeURIComponent(game.dmm)}/`, false);
+      if (game.dlsite_id) push('DLsite', `https://www.dlsite.com/${game.dlsite_domain || 'pro'}/work/=/product_id/${encodeURIComponent(game.dlsite_id)}.html`, false);
+      if (game.steam) push('Steam', `https://store.steampowered.com/app/${encodeURIComponent(game.steam)}/`, false);
+      return list;
+    }
+
+    function renderStoreButtonsHtml(game, targetSale, isModal = false) {
+      const stores = getAllStorePurchaseUrls(game, targetSale);
+      if (!stores.length) return '';
+      const primary = stores[0];
+      const others = stores.slice(1);
+      const primaryCls = isModal
+        ? 'rounded-[3px] border border-[#1f543a] bg-[#132e22] flex-1 md:flex-none text-center px-3 py-2 md:py-1.5 text-[12px] font-semibold text-[#4ade80] hover:bg-[#1a3e2e] whitespace-nowrap'
+        : 'rounded-[3px] border border-[#1f543a] bg-[#132e22] flex-1 md:flex-none text-center px-2.5 sm:px-3 py-2 md:py-1.5 text-[11.5px] sm:text-[12px] font-semibold text-[#4ade80] hover:bg-[#1a3e2e] whitespace-nowrap';
+      const primaryPrice = primary.price != null ? ` (${formatPrice(primary.price)})` : '';
+      let html = `<a href="${escapeHtml(primary.url)}" target="_blank" rel="noopener noreferrer" class="${primaryCls}">${escapeHtml(primary.label)}で購入${others.length ? primaryPrice : ''} ↗</a>`;
+      if (others.length) {
+        html += others.map(o => {
+          const pTxt = o.price != null ? ` (${formatPrice(o.price)})` : '';
+          return `<a href="${escapeHtml(o.url)}" target="_blank" rel="noopener noreferrer" class="db-btn flex-1 md:flex-none text-center px-2.5 py-2 md:py-1.5 text-[11.5px] font-semibold text-[#c3cbd9] hover:text-white whitespace-nowrap">${escapeHtml(o.label)}${pTxt} ↗</a>`;
+        }).join('');
+      }
+      return html;
+    }
+
     function detectBundleInfo(campaignName, rawPrice) {
       const name = String(campaignName || '');
       const m = name.match(/(\d+)\s*本\s*(?:選んで|で|まとめ買い|セット)?\s*([\d,]+)\s*円/);
@@ -1323,7 +1367,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
                     </div>
                     <div class="flex items-center gap-1.5">
                       <a href="${getGamePageUrl(a.game.game_id)}" target="_blank" rel="noopener noreferrer" data-ext-link="1" class="db-btn flex-1 text-center py-1 text-[11px] font-semibold">批評空間 ↗</a>
-                      ${storeLink ? `<a href="${escapeHtml(storeLink.url)}" target="_blank" rel="noopener noreferrer" data-ext-link="1" class="flex-1 text-center py-1 text-[11px] font-semibold rounded-[3px] border border-[#1f543a] bg-[#132e22] text-[#4ade80] hover:bg-[#1a3e2e]">${escapeHtml(storeLink.label)} で購入 ↗</a>` : ''}
+                      ${renderStoreButtonsHtml(game, a.targetSale, false)}
                     </div>
                   </div>
                 </article>
@@ -1583,7 +1627,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-1.5 w-full md:w-auto shrink-0">
-              ${storeLink ? `<a href="${escapeHtml(storeLink.url)}" target="_blank" rel="noopener noreferrer" class="rounded-[3px] border border-[#1f543a] bg-[#132e22] flex-1 md:flex-none text-center px-2.5 sm:px-3 py-2 md:py-1.5 text-[11.5px] sm:text-[12px] font-semibold text-[#4ade80] hover:bg-[#1a3e2e] whitespace-nowrap">${escapeHtml(storeLink.label)}で購入 ↗</a>` : ''}
+              ${renderStoreButtonsHtml(game, a.targetSale, false)}
               <a href="${getGamePageUrl(game.game_id)}" target="_blank" rel="noopener noreferrer" class="db-btn flex-1 md:flex-none text-center px-2.5 sm:px-3 py-2 md:py-1.5 text-[11.5px] sm:text-[12px] font-semibold whitespace-nowrap">批評空間 ↗</a>
               <button type="button" id="history-wish-btn" class="db-btn flex-1 md:flex-none text-center px-2.5 sm:px-3 py-2 md:py-1.5 text-[11.5px] sm:text-[12px] font-semibold whitespace-nowrap ${wished ? 'border-[#d97706] bg-[#33260b] text-[#fde68a]' : ''}">${wished ? 'ブックマーク済' : 'ブックマーク'}</button>
             </div>
@@ -1705,7 +1749,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
         <div class="border border-[#2c3340] rounded-[3px] overflow-hidden">${renderHistoryTableHtml(a)}</div>
 
         <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-[#2c3340]">
-          ${storeLink ? `<a href="${escapeHtml(storeLink.url)}" target="_blank" rel="noopener noreferrer" class="rounded-[3px] border border-[#1f543a] bg-[#132e22] flex-1 md:flex-none text-center px-3 py-2 md:py-1.5 text-[12px] font-semibold text-[#4ade80] hover:bg-[#1a3e2e]">${escapeHtml(storeLink.label)}で購入 ↗</a>` : ''}
+          ${renderStoreButtonsHtml(game, a.targetSale, true)}
           <a href="${getGamePageUrl(game.game_id)}" target="_blank" rel="noopener noreferrer" class="db-btn px-3 py-1.5 text-[12px] font-semibold">批評空間で開く ↗</a>
           <button type="button" id="modal-goto-history-btn" class="rounded-[3px] bg-[#2563eb] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1d4ed8]">履歴ページで開く</button>
         </div>
