@@ -300,6 +300,7 @@
                   <option value="all">すべて</option>
                   <option value="fanza">FANZA</option>
                   <option value="dlsite">DLsite</option>
+                  <option value="steam">Steam</option>
                 </select>
               </label>
             </div>
@@ -959,6 +960,8 @@ ORDER BY cl.start_timestamp DESC;</pre>
             if (!st.includes('fanza') && !st.includes('dmm')) return false;
           } else if (f.storeFilter === 'dlsite') {
             if (!String(a.targetSale.store || '').toLowerCase().includes('dlsite')) return false;
+          } else if (f.storeFilter === 'steam') {
+            if (!String(a.targetSale.store || '').toLowerCase().includes('steam')) return false;
           }
           if (f.wishlistOnly && !state.wishlist.has(a.game.game_id)) return false;
           if (f.excludePlayed && isPlayedGame(a.game.game_id)) return false;
