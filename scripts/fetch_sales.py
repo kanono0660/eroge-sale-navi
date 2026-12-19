@@ -138,3 +138,9 @@ json.dump({"v": 2, "updated_at": datetime.datetime.now(datetime.timezone.utc).is
 active_camps = len({r["campaign_id"] for r in records if r["is_active"]})
 active_games = len({r["game_id"] for r in records if r["is_active"]})
 print(f"SAVED: {len(records)} rows / {active_games} active games / {active_camps} active campaigns")
+
+import subprocess
+try:
+    subprocess.run(["python3", "scripts/fetch_steam.py"], check=False)
+except Exception as _e:
+    print("steam hook skipped:", _e)
