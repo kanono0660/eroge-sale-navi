@@ -1367,12 +1367,12 @@ ORDER BY cl.start_timestamp DESC;</pre>
                       </div>
                       <span class="text-[12px] text-[#a0aab9]">中央値 <strong class="text-white">${a.game.median ?? '—'}</strong> <span class="text-[11px]">(${Number(a.game.count2 || 0).toLocaleString('ja-JP')})</span></span>
                     </div>
-                    <div class="flex items-center justify-between text-[11px] text-[#8d97a8] num">
+                    <div class="flex flex-wrap items-center justify-between text-[11px] text-[#8d97a8] num">
                       <span>最安: <strong class="text-[#d6dce6]">${formatPrice(a.allTimeMinSale?.sale_price)}</strong></span>
                       <span>${a.isFirstSale ? '初セール' : formatDuration(a.daysSinceLastSale)}</span>
                     </div>
-                    <div class="flex items-center gap-1.5">
-                      <a href="${getGamePageUrl(a.game.game_id)}" target="_blank" rel="noopener noreferrer" data-ext-link="1" class="db-btn flex-1 text-center py-1 text-[11px] font-semibold">批評空間 ↗</a>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <a href="${getGamePageUrl(a.game.game_id)}" target="_blank" rel="noopener noreferrer" data-ext-link="1" class="whitespace-nowrap shrink-0 db-btn flex-1 text-center py-1 text-[11px] font-semibold">批評空間 ↗</a>
                       ${renderStoreButtonsHtml(a.game, a.targetSale, false)}
                     </div>
                   </div>
