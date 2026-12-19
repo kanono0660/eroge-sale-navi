@@ -28,7 +28,17 @@ class TableParser(HTMLParser):
 
 def run_sql(sql):
     req = urllib.request.Request(BASE + "sql_for_erogamer_form.php", data=urllib.parse.urlencode({"sql": sql}).encode(), headers=HEADERS)
-    html = urllib.request.urlopen(req, timeout=60).read().decode("utf-8", "ignore")
+    for attempt in range(5):
+        try:
+            html = urllib.request.urlopen(req, timeout=60).read().decode("utf-8", "ignore")
+            break
+        except urllib.error.HTTPError as e:
+            if e.code == 429 and attempt < 4:
+                wait = 15 * (attempt + 1)
+                print(f"429 rate-limited, waiting {wait}s and retrying...")
+                time.sleep(wait)
+            else:
+                raise
     p = TableParser(); p.feed(html)
     tbl = next((t for t in p.tables if len(t) >= 2 and len(t[0]) >= 1), None)
     return [dict(zip(tbl[0], row)) for row in tbl[1:] if len(row) == len(tbl[0])] if tbl else []
@@ -78,7 +88,7 @@ WHERE cg.game IN ({chunk}) ORDER BY cl.start_timestamp DESC;
             "is_active": r["is_active"] == "true", **({"dmm": r["dmm"].strip()} if r.get("dmm","").strip() else {}), **({"dlsite_id": r["dlsite_id"].strip(), "dlsite_domain": (r.get("dlsite_domain") or "pro").strip()} if r.get("dlsite_id","").strip() else {}), **({"steam": r["steam"].strip()} if r.get("steam","").strip().isdigit() else {}), **({"sale_url": r["sale_url"].strip()} if (r.get("sale_url") or "").startswith("http") else {})
         })
     print(f"Batch {i//chunk_size+1}/{(len(gids)+chunk_size-1)//chunk_size}: +{len(rows)} rows")
-    time.sleep(0.3)
+    time.sleep(2.0)
 
 out = os.path.join("public", "data", "sales.json")
 os.makedirs(os.path.dirname(out), exist_ok=True)
@@ -110,7 +120,7 @@ for i in range(0, len(gids), 300):
             lst = writers.setdefault(gid_s, [])
             if wname not in lst:
                 lst.append(wname)
-    time.sleep(0.3)
+    time.sleep(2.0)
 print(f"Writers mapped for {len(writers)} games")
 json.dump({"updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(), "count": len(records), "writers": writers, "records": records}, open(out, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 active_camps = len({r["campaign_id"] for r in records if r["is_active"]})
