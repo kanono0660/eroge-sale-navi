@@ -212,7 +212,7 @@
         <div class="p-2.5 sm:p-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <div class="relative flex-1 min-w-0">
             <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#6f798a]"></i>
-            <input id="sales-search-input" type="text" placeholder="作品名・ブランド名・セール名で検索..." class="db-input w-full pl-8 pr-3 py-1.5 text-[13px] placeholder-[#646e80]" />
+            <input id="sales-search-input" type="text" placeholder="作品名・ブランド名・シナリオ・セール名で検索..." class="db-input w-full pl-8 pr-3 py-1.5 text-[13px] placeholder-[#646e80]" />
           </div>
           <div class="flex items-center gap-1.5 w-full sm:w-auto">
             <select id="sales-sort-select" aria-label="並び替え" class="db-input flex-1 sm:flex-none min-w-0 px-2 py-1.5 text-[12px]">
@@ -335,7 +335,7 @@
         </div>
         <div class="relative">
           <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6f798a]"></i>
-          <input id="history-search-input" type="text" placeholder="作品名・ブランド名で検索（データ数が多い順に表示）..." class="db-input w-full pl-9 pr-3 py-2 text-[13px] placeholder-[#646e80]" />
+          <input id="history-search-input" type="text" placeholder="作品名・ブランド名・シナリオで検索（データ数が多い順に表示）..." class="db-input w-full pl-9 pr-3 py-2 text-[13px] placeholder-[#646e80]" />
           <div id="history-search-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 z-20 max-h-80 overflow-y-auto scrollbar-thin border border-[#3d4657] bg-[#1a1d25] shadow-xl rounded-[3px]"></div>
         </div>
         <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -963,7 +963,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
           if (f.wishlistOnly && !state.wishlist.has(a.game.game_id)) return false;
           if (f.excludePlayed && isPlayedGame(a.game.game_id)) return false;
           if (q) {
-            const hay = `${a.game.gamename} ${a.game.brandname} ${a.targetSale.campaign_name}`.toLowerCase();
+            const hay = `${a.game.gamename} ${a.game.brandname} ${(a.game.writers || []).join(' ')} ${a.targetSale.campaign_name}`.toLowerCase();
             if (!hay.includes(q)) return false;
           }
           return true;
@@ -1251,7 +1251,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
                         </td>
                         <td class="min-w-[210px] max-w-[340px]">
                           <div class="font-semibold text-[#e6eaf0] hover:text-[#60a5fa] leading-snug">${escapeHtml(a.game.gamename)}</div>
-                          <div class="text-[11px] text-[#8d97a8] truncate"><button type="button" data-filter-brand="${escapeHtml(a.game.brandname)}" class="hover:text-[#60a5fa] hover:underline transition">${escapeHtml(a.game.brandname)}</button> · ${escapeHtml(a.targetSale.store)} · ${escapeHtml(a.targetSale.campaign_name)}</div>
+                          <div class="text-[11px] text-[#8d97a8] truncate"><button type="button" data-filter-brand="${escapeHtml(a.game.brandname)}" class="hover:text-[#60a5fa] hover:underline transition">${escapeHtml(a.game.brandname)}</button> · ${escapeHtml(a.targetSale.store)} · ${escapeHtml(a.targetSale.campaign_name)}</div>${(a.game.writers && a.game.writers.length) ? `<div class="text-[10.5px] text-[#738096] truncate">シナリオ: ${a.game.writers.map(w => `<button type="button" data-filter-writer="${escapeHtml(w)}" class="hover:text-[#60a5fa] hover:underline transition">${escapeHtml(w)}</button>`).join(' / ')}</div>` : ''}
                         </td>
                         <td class="text-right num">
                           <span class="font-bold ${a.game.median >= 85 ? 'text-[#60a5fa]' : a.game.median >= 75 ? 'text-[#e6eaf0]' : 'text-[#9aa4b5]'}">${a.game.median ?? '—'}</span>
@@ -1295,7 +1295,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
                     <div class="flex items-start justify-between gap-2">
                       <div class="min-w-0">
                         <div class="text-[11px] text-[#8d97a8] truncate">${escapeHtml(a.targetSale.store)} · <button type="button" data-filter-brand="${escapeHtml(a.game.brandname)}" class="hover:text-[#60a5fa] hover:underline transition">${escapeHtml(a.game.brandname)}</button></div>
-                        <h3 class="text-[13.5px] font-bold text-white leading-snug line-clamp-2">${escapeHtml(a.game.gamename)}</h3>
+                        <h3 class="text-[13.5px] font-bold text-white leading-snug line-clamp-2">${escapeHtml(a.game.gamename)}</h3>${(a.game.writers && a.game.writers.length) ? `<div class="text-[10.5px] text-[#738096] truncate mt-0.5">シナリオ: ${a.game.writers.slice(0, 3).map(w => `<button type="button" data-filter-writer="${escapeHtml(w)}" class="hover:text-[#60a5fa] hover:underline transition">${escapeHtml(w)}</button>`).join(' / ')}</div>` : ''}
                       </div>
                       <button type="button" data-toggle-wish="${a.game.game_id}" class="shrink-0 p-1 ${wished ? 'text-[#fbbf24]' : 'text-[#4e5768]'}" title="ブックマーク切替">
                         <i data-lucide="bookmark" class="h-4 w-4 ${wished ? 'fill-[#fbbf24]' : ''}"></i>
@@ -1335,6 +1335,20 @@ ORDER BY cl.start_timestamp DESC;</pre>
       });
 
       container.querySelectorAll('[data-ext-link]').forEach(a => a.addEventListener('click', e => e.stopPropagation()));
+      container.querySelectorAll('[data-filter-writer]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const w = btn.dataset.filterWriter || '';
+          if (!w) return;
+          state.filters.query = w;
+          state.displayLimit = 60;
+          const inp = document.getElementById('sales-search-input');
+          if (inp) inp.value = w;
+          renderSalesView();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          showToast(`シナリオ「${w}」で絞り込みました`, 'info');
+        });
+      });
       container.querySelectorAll('[data-filter-brand]').forEach(btn => {
         btn.addEventListener('click', e => {
           e.stopPropagation();
@@ -1554,6 +1568,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
                 <span>発売日: ${escapeHtml(game.sellday || '—')}</span>
                 <span>通常価格: ${formatPrice(game.list_price)}</span>
                 <span>game_id: ${game.game_id}</span>
+                ${(game.writers && game.writers.length) ? `<span class="inline-flex flex-wrap items-center gap-1">シナリオ: ${game.writers.map(w => `<button type="button" data-history-writer="${escapeHtml(w)}" class="text-[#c3cbd9] hover:text-[#60a5fa] hover:underline transition cursor-pointer">${escapeHtml(w)}</button>`).join(' / ')}</span>` : ''}
               </div>
               <h2 class="text-[20px] font-bold text-white leading-tight">${escapeHtml(game.gamename)}</h2>
               <div class="flex flex-wrap gap-1 pt-0.5">
@@ -1613,6 +1628,21 @@ ORDER BY cl.start_timestamp DESC;</pre>
         </div>
       `;
 
+      container.querySelectorAll('[data-history-writer]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const w = btn.dataset.historyWriter || '';
+          if (!w) return;
+          state.filters.query = w;
+          state.displayLimit = 60;
+          const inp = document.getElementById('sales-search-input');
+          if (inp) inp.value = w;
+          state.activeTab = 'sales';
+          renderTabs();
+          renderSalesView();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          showToast(`シナリオ「${w}」で絞り込みました`, 'info');
+        });
+      });
       const hbBtn = document.getElementById('history-brand-filter-btn');
       if (hbBtn) {
         hbBtn.addEventListener('click', () => {
@@ -1710,7 +1740,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
       return result;
     }
 
-    function ingestFlatRecords(records) {
+    function ingestFlatRecords(records, writersMap = {}) {
       if (!Array.isArray(records) || records.length === 0) throw new Error('有効なレコードが見つかりませんでした。');
       const gameMap = new Map();
       const campaignMap = new Map();
@@ -1729,6 +1759,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
             sellday: (r.sellday || '').trim(),
             list_price: (r.list_price !== null && r.list_price !== undefined && r.list_price !== '' && Number(r.list_price) > 0) ? Number(r.list_price) : null,
             dmm: r.dmm || '', dlsite_id: r.dlsite_id || '', dlsite_domain: r.dlsite_domain || 'pro', steam: r.steam || '',
+            writers: Array.isArray(writersMap[String(gid)]) ? writersMap[String(gid)] : (r.writers ? String(r.writers).split(',').map(x => x.trim()).filter(Boolean) : []),
             sales: []
           });
         }
@@ -1927,7 +1958,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
       const updateHistoryDropdown = () => {
         const q = hInput.value.trim().toLowerCase();
         const matches = state.games
-          .filter(g => !q || `${g.gamename} ${g.brandname}`.toLowerCase().includes(q))
+          .filter(g => !q || `${g.gamename} ${g.brandname} ${(g.writers || []).join(' ')}`.toLowerCase().includes(q))
           .sort((a, b) => {
             if (q) {
               const aPre = (a.gamename || '').toLowerCase().startsWith(q) ? 1 : 0;
@@ -2118,7 +2149,7 @@ ORDER BY cl.start_timestamp DESC;</pre>
             REFERENCE_DATE_STR = refStr;
           }
         }
-        ingestFlatRecords(records);
+        ingestFlatRecords(records, json.writers || {});
         if (badge) {
           badge.textContent = '更新日: ' + REFERENCE_DATE_STR;
           badge.className = 'tag tag-lowest';

@@ -98,7 +98,21 @@ for gid, rs in by_g.items():
     if past: keep.add(past[-1]["campaign_id"])
     slim.extend([r for r in dd if r["is_active"] or (r.get("start_date") or "") >= "2022-01-01" or r["campaign_id"] in keep])
 records = slim
-json.dump({"updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(), "count": len(records), "records": records}, open(out, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+# 3. シナリオライター取得 (shokushu.shubetu = 2)
+writers = {}
+for i in range(0, len(gids), 300):
+    chunk = ",".join(str(x) for x in gids[i:i+300])
+    wrows = run_sql(f"SELECT s.game AS game_id, c.name AS writer FROM shokushu s JOIN createrlist c ON c.id = s.creater WHERE s.shubetu = 2 AND s.game IN ({chunk});")
+    for wr in wrows:
+        gid_s = str(wr.get("game_id", "")).strip()
+        wname = (wr.get("writer") or "").strip()
+        if gid_s and wname:
+            lst = writers.setdefault(gid_s, [])
+            if wname not in lst:
+                lst.append(wname)
+    time.sleep(0.3)
+print(f"Writers mapped for {len(writers)} games")
+json.dump({"updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(), "count": len(records), "writers": writers, "records": records}, open(out, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 active_camps = len({r["campaign_id"] for r in records if r["is_active"]})
 active_games = len({r["game_id"] for r in records if r["is_active"]})
 print(f"SAVED: {len(records)} rows / {active_games} active games / {active_camps} active campaigns")
